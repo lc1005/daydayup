@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frise Chronologique : Le Moyen Âge</title>
+<style>
+  :root {
+    --c-moyenage: #2b6cb0;
+    --c-moy-light: #e7f1fc;
+    --bg-page: #f4f6f9;
+    --border-color: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --link-color: #2b6cb0;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.5;
+  }
+
+  /* Wiki Link Styling */
+  a.wiki-link {
+    color: var(--link-color);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--link-color);
+    transition: color 0.15s ease, border-bottom-color 0.15s ease;
+  }
+
+  a.wiki-link:hover {
+    color: #1a365d;
+    border-bottom: 1px solid #1a365d;
+    background-color: rgba(43, 108, 176, 0.08);
+    border-radius: 2px;
+  }
+
+  .toolbar {
+    max-width: 1320px;
+    margin: 0 auto 20px auto;
+    background: #ffffff;
+    padding: 14px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .toolbar-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1a202c;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+  }
+
+  .btn-print {
+    background: var(--c-moyenage);
+    color: #ffffff;
+    border-color: var(--c-moyenage);
+  }
+  .btn-print:hover {
+    background: #234e70;
+  }
+
+  .page-sheet {
+    max-width: 1320px;
+    margin: 0 auto 28px auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    padding: 22px 26px;
+    border: 1px solid var(--border-color);
+  }
+
+  .page-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #2d3748;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+
+  .period-badge {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-moyenage);
+  }
+
+  .period-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    border: 1px solid #cbd5e0;
+    background: #f7fafc;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #4a5568;
+    white-space: nowrap;
+  }
+
+  /* Horizontal Timeline Bar */
+  .timeline-track-container {
+    background: #fafbfc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 14px 14px 14px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .timeline-track-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d3748;
+  }
+
+  .timeline-hint {
+    font-size: 11px;
+    font-weight: normal;
+    color: #718096;
+  }
+
+  .track-controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-track-action {
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    cursor: pointer;
+    color: #4a5568;
+    transition: all 0.15s;
+  }
+  .btn-track-action:hover {
+    background: #edf2f7;
+    color: #1a202c;
+  }
+
+  .horizontal-frise {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 4px 6px 4px;
+    overflow-x: auto;
+  }
+
+  .horizontal-frise::before {
+    content: "";
+    position: absolute;
+    top: 28px;
+    left: 15px;
+    right: 15px;
+    height: 4px;
+    background: #cbd5e0;
+    border-radius: 2px;
+    z-index: 1;
+  }
+
+  .timeline-node {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    min-width: 95px;
+    max-width: 110px;
+    text-align: center;
+  }
+
+  .timeline-node:hover {
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .node-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #a0aec0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+  }
+
+  .node-date {
+    margin-top: 5px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #4a5568;
+    background: #edf2f7;
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+  }
+
+  .node-label {
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 600;
+    color: #718096;
+    line-height: 1.2;
+    max-width: 100px;
+    transition: all 0.2s;
+  }
+
+  .timeline-node.selected .node-icon {
+    border-color: var(--c-moyenage);
+    background: var(--c-moy-light);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.35);
+  }
+  .timeline-node.selected .node-date {
+    background: var(--c-moyenage);
+    color: #fff;
+    border-color: var(--c-moyenage);
+  }
+  .timeline-node.selected .node-label {
+    color: var(--c-moyenage);
+    font-weight: 700;
+  }
+
+  .timeline-node.unselected {
+    opacity: 0.35;
+    filter: grayscale(80%);
+  }
+
+  /* Two Column Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 58% 42%;
+    gap: 18px;
+  }
+
+  .section-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #ffffff;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .sec-head {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--c-moyenage);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sec-body {
+    padding: 8px 10px;
+  }
+
+  .table-events {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .event-row {
+    transition: all 0.2s ease;
+  }
+
+  .event-row td {
+    padding: 6.5px 4px;
+    vertical-align: top;
+    font-size: 11.8px;
+    line-height: 1.4;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .event-row:last-child td {
+    border-bottom: none;
+  }
+
+  .event-row:hover {
+    background: #fafbfc;
+  }
+
+  .event-row.hidden-row {
+    display: none !important;
+  }
+
+  .event-date-cell {
+    width: 22%;
+  }
+
+  .date-badge {
+    display: inline-block;
+    font-weight: 700;
+    background: #edf2f7;
+    color: #1a202c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    font-size: 10.5px;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 80px;
+  }
+
+  .sub-desc {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #4a5568;
+    line-height: 1.38;
+  }
+
+  .empty-state-msg {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #a0aec0;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  /* Right column notes & synthesis */
+  .notes-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #f8fafc;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .nb-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #2b6cb0;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #cbd5e0;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  .write-line {
+    border-bottom: 1px dotted #a0aec0;
+    height: 20px;
+    margin-bottom: 3px;
+  }
+
+  .blank-canvas {
+    border: 1px dashed #cbd5e0;
+    background: #ffffff;
+    border-radius: 4px;
+    min-height: 100px;
+    padding: 10px;
+    color: #2d3748;
+    font-size: 11px;
+    outline: none;
+    line-height: 1.45;
+  }
+
+  .blank-canvas:focus {
+    border-color: #4299e1;
+    background: #fafcff;
+  }
+
+  .dynasties-badge-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: #2d3748;
+  }
+
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 6mm 8mm;
+      background-color: #ffffff;
+    }
+
+    body {
+      padding: 0;
+      background-color: #ffffff;
+    }
+
+    a.wiki-link {
+      color: inherit !important;
+      text-decoration: none !important;
+      border-bottom: none !important;
+    }
+
+    .toolbar, .track-controls, .timeline-hint {
+      display: none !important;
+    }
+
+    .page-sheet {
+      box-shadow: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      max-width: 100%;
+    }
+
+    .timeline-track-container {
+      padding: 4px 8px 6px 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .node-icon {
+      width: 22px;
+      height: 22px;
+      font-size: 10px;
+    }
+
+    .node-date {
+      font-size: 8px;
+      padding: 0 2px;
+    }
+
+    .node-label {
+      font-size: 7.5px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Global Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>📜 Frise Chronologique : Le Moyen Âge (476 &rarr; 1492)</span>
+    </div>
+    <div>
+      <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer / Sauvegarder en PDF</button>
+    </div>
+  </div>
+
+  <div class="page-sheet" id="card-moyenage">
+    <div class="page-header">
+      <div>
+        <div class="period-badge">3. <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Moyen_%C3%82ge" target="_blank">LE MOYEN ÂGE</a> (476 &rarr; 1492 ap. J.-C.)</div>
+        <div class="period-desc">Des royaumes francs à la féodalité, la Guerre de Cent Ans et l'essor de l'État royal</div>
+      </div>
+      <div class="header-badge"><strong>Fiche N° 3</strong> | Moyen Âge</div>
+    </div>
+
+    <!-- Horizontal Interactive Timeline Track (Clickable nodes) -->
+    <div class="timeline-track-container">
+      <div class="timeline-track-header">
+        <div>
+          <span>⚡ FRISE CHRONOLOGIQUE VISUELLE</span>
+          <span class="timeline-hint">(Cliquez sur les icônes pour filtrer / multi-sélectionner les événements ci-dessous)</span>
+        </div>
+        <div class="track-controls">
+          <button class="btn-track-action" onclick="selectAll()">Tout afficher</button>
+          <button class="btn-track-action" onclick="resetFilter()">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="horizontal-frise">
+        <div class="timeline-node selected" data-event="ev-1" onclick="toggleNode(this)">
+          <div class="node-icon">⚜️</div>
+          <div class="node-date">481 / 496</div>
+          <div class="node-label">Clovis & Mérovingiens</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-2" onclick="toggleNode(this)">
+          <div class="node-icon">👑</div>
+          <div class="node-date">751 / 768</div>
+          <div class="node-label">Pépin & Charlemagne</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-3" onclick="toggleNode(this)">
+          <div class="node-icon">🦅</div>
+          <div class="node-date">800 / 843</div>
+          <div class="node-label">Empire & Traité Verdun</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-4" onclick="toggleNode(this)">
+          <div class="node-icon">🏰</div>
+          <div class="node-date">987</div>
+          <div class="node-label">Hugues Capet (Capétiens)</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-5" onclick="toggleNode(this)">
+          <div class="node-icon">⚔️</div>
+          <div class="node-date">1066</div>
+          <div class="node-label">Guillaume le Conquérant</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-6" onclick="toggleNode(this)">
+          <div class="node-icon">✝️</div>
+          <div class="node-date">1095 &rarr; 1270</div>
+          <div class="node-label">Les 8 Croisades</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-7" onclick="toggleNode(this)">
+          <div class="node-icon">🛡️</div>
+          <div class="node-date">1214</div>
+          <div class="node-label">Bataille de Bouvines</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-8" onclick="toggleNode(this)">
+          <div class="node-icon">👑</div>
+          <div class="node-date">1226 / 1270</div>
+          <div class="node-label">Saint Louis (Louis IX)</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-9" onclick="toggleNode(this)">
+          <div class="node-icon">⚖️</div>
+          <div class="node-date">1285 &rarr; 1314</div>
+          <div class="node-label">Philippe IV le Bel</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-10" onclick="toggleNode(this)">
+          <div class="node-icon">🏹</div>
+          <div class="node-date">1337 &rarr; 1453</div>
+          <div class="node-label">Guerre de Cent Ans</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-11" onclick="toggleNode(this)">
+          <div class="node-icon">🔥</div>
+          <div class="node-date">1429 / 1431</div>
+          <div class="node-label">Jeanne d'Arc</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-12" onclick="toggleNode(this)">
+          <div class="node-icon">⛵</div>
+          <div class="node-date">1453 / 1492</div>
+          <div class="node-label">Imprimerie & 1492</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid Content -->
+    <div class="main-grid">
+      <div class="grid-left">
+        <div class="section-box">
+          <div class="sec-head">
+            <span>📍 REPÈRES CHRONOLOGIQUES FONDAMENTAUX</span>
+            <span class="count-badge" style="font-size: 11px; font-weight: normal; opacity: 0.9;">12 repères majeurs</span>
+          </div>
+          <div class="sec-body">
+            <table class="table-events">
+              <tr class="event-row" data-event="ev-1">
+                <td class="event-date-cell"><span class="date-badge">481 &bull; 496</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Clovis_Ier" target="_blank">Clovis Ier</a></strong> roi des Francs (466-481-496-511) &bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bapt%C3%AAme_de_Clovis" target="_blank">Baptême de Clovis à Reims</a> (496)</strong>.
+                  <div class="sub-desc">&bull; Fonde la dynastie des <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/M%C3%A9rovingiens" target="_blank">Mérovingiens</a></strong> (481-751) et scelle l'alliance entre la monarchie franque et l'Église chrétienne.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-2">
+                <td class="event-date-cell"><span class="date-badge">751 &bull; 768</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/P%C3%A9pin_le_Bref" target="_blank">Pépin le Bref</a></strong> fonde la dynastie des <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Carolingiens" target="_blank">Carolingiens</a></strong> (751) &bull; Début du règne de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charlemagne" target="_blank">Charlemagne</a></strong> (768).
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-3">
+                <td class="event-date-cell"><span class="date-badge">800 &bull; 814 &bull; 843</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Couronnement_imp%C3%A9rial_de_Charlemagne" target="_blank">Couronnement impérial de Charlemagne</a> (800)</strong> à Rome par le pape Léon III.
+                  <div class="sub-desc">&bull; Mort de Charlemagne (814) &bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Verdun" target="_blank">Traité de Verdun (843)</a></strong> : Partage de l'Empire entre les trois petits-fils de Charlemagne (naissance de la <em><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Francie_occidentale" target="_blank">Francia occidentalis</a></em>, ancêtre de la France).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-4">
+                <td class="event-date-cell"><span class="date-badge">987</span></td>
+                <td>
+                  Sacre d'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Hugues_Capet" target="_blank">Hugues Capet</a></strong> &rarr; Naissance de la dynastie des <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cap%C3%A9tiens" target="_blank">Capétiens</a></strong> (987-1792 / 1814-1848).
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-5">
+                <td class="event-date-cell"><span class="date-badge">1066</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Conqu%C3%AAte_normande_de_l%27Angleterre" target="_blank">Conquête normande de l'Angleterre</a></strong> par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guillaume_le_Conqu%C3%A9rant" target="_blank">Guillaume le Conquérant</a></strong> (bataille d'Hastings). Le duc de Normandie devient roi d'Angleterre, posant l'origine des futurs conflits féodaux franco-anglais.
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-6">
+                <td class="event-date-cell"><span class="date-badge">1095 &rarr; 1270</span></td>
+                <td>
+                  <strong>Les 8 <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Croisade" target="_blank">Croisades</a> en Orient :</strong>
+                  <div class="sub-desc">&bull; <strong>1<sup>re</sup> (1095-1099)</strong> : Appel du pape <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Urbain_II" target="_blank">Urbain II</a> à Clermont &bull; Prise de Jérusalem (1099) par <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Godefroy_de_Bouillon" target="_blank">Godefroy de Bouillon</a>.</div>
+                  <div class="sub-desc">&bull; <strong>2<sup>e</sup> (1147-1149)</strong> : Prêchée par saint Bernard &bull; menée par <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_VII_de_France" target="_blank">Louis VII</a> (échec à Damas).</div>
+                  <div class="sub-desc">&bull; <strong>3<sup>e</sup> (1189-1192)</strong> : Réponse à la reprise de Jérusalem par <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Saladin" target="_blank">Saladin</a> (1187) &bull; <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Philippe_II_de_France" target="_blank">Philippe Auguste</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Richard_C%C5%93ur_de_Lion" target="_blank">Richard Cœur de Lion</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fr%C3%A9d%C3%A9ric_Barberousse" target="_blank">Frédéric Barberousse</a>.</div>
+                  <div class="sub-desc">&bull; <strong>4<sup>e</sup> (1202-1204)</strong> : Détournée &bull; sac de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Constantinople" target="_blank">Constantinople</a>.</div>
+                  <div class="sub-desc">&bull; <strong>5<sup>e</sup> (1217-1221) & 6<sup>e</sup> (1228-1229)</strong> : Expéditions en Égypte et accord diplomatique de Frédéric II.</div>
+                  <div class="sub-desc">&bull; <strong>7<sup>e</sup> (1248-1254)</strong> : Menée par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_IX" target="_blank">Saint Louis</a></strong> en Égypte (capture à Mansourah, rançon).</div>
+                  <div class="sub-desc">&bull; <strong>8<sup>e</sup> (1270)</strong> : Menée par Saint Louis &bull; <strong>Mort de Saint Louis à Tunis (1270)</strong>, marquant la fin des croisades majeures.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-7">
+                <td class="event-date-cell"><span class="date-badge">1214</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Bouvines" target="_blank">Bataille de Bouvines (1214)</a></strong> : Victoire éclatante de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Philippe_II_de_France" target="_blank">Philippe Auguste</a></strong> contre la coalition anglo-germano-flamande (Jean sans Terre et Otton IV). Affermit l'autorité du domaine royal capétien.
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-8">
+                <td class="event-date-cell"><span class="date-badge">1226 &rarr; 1270</span></td>
+                <td>
+                  Règne de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_IX" target="_blank">Louis IX (Saint Louis)</a></strong> (sacré à l'âge de 12 ans sous la régence de Blanche de Castille).
+                  <div class="sub-desc">&bull; Modèle du roi chrétien justicier, pacificateur et bâtisseur (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Sainte-Chapelle" target="_blank">Sainte-Chapelle</a> de Paris). Canonisé en 1297.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-9">
+                <td class="event-date-cell"><span class="date-badge">1285 &rarr; 1314</span></td>
+                <td>
+                  Règne de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Philippe_IV_le_Bel" target="_blank">Philippe IV le Bel</a></strong> : Renforcement de la souveraineté royale avec les légistes.
+                  <div class="sub-desc">&bull; Impôts sur le clergé (conflit avec le pape Boniface VIII), convocation des premiers <a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89tats_g%C3%A9n%C3%A9raux_(France)" target="_blank">États généraux</a> (1302) et suppression de l'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ordre_du_Temple" target="_blank">Ordre du Temple</a></strong> (1307-1314).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-10">
+                <td class="event-date-cell"><span class="date-badge">1337 &rarr; 1453</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerre_de_Cent_Ans" target="_blank">Guerre de Cent Ans (1337-1453)</a></strong> : Conflit dynastique entre Capétiens-<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Valois" target="_blank">Valois</a> (Philippe VI) et Plantagenêt (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89douard_III" target="_blank">Édouard III</a> réclamant la couronne par sa mère Isabelle, exclue par la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Loi_salique" target="_blank">loi salique</a>).
+                  <div class="sub-desc">&bull; <strong>1346</strong> : Défaite française de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Cr%C3%A9cy" target="_blank">Crécy</a> (supériorité des archers anglais).</div>
+                  <div class="sub-desc">&bull; <strong>1347</strong> : Siège et prise de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Si%C3%A8ge_de_Calais_(1346-1347)" target="_blank">Calais</a> (les bourgeois de Calais) &bull; Début de la <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Peste_noire" target="_blank">Peste noire (1347-1352)</a></strong> qui décime 1/3 de la population européenne.</div>
+                  <div class="sub-desc">&bull; <strong>1356</strong> : Défaite de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Poitiers_(1356)" target="_blank">Poitiers</a> &bull; Le roi <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean_II_de_France" target="_blank">Jean II le Bon</a> est fait prisonnier et emmené à Londres.</div>
+                  <div class="sub-desc">&bull; <strong>1358</strong> : Crise sociale et soulèvement paysan des <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Grande_Jacquerie" target="_blank">Jacqueries</a></strong>.</div>
+                  <div class="sub-desc">&bull; <strong>1360</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Br%C3%A9tigny" target="_blank">Traité de Brétigny</a> (1/3 du royaume cédé à l'Angleterre).</div>
+                  <div class="sub-desc">&bull; <strong>1364-1380</strong> : Règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charles_V_le_Sage" target="_blank">Charles V le Sage</a> qui reconquiert les possessions perdues avec le connétable <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bertrand_Du_Guesclin" target="_blank">Bertrand Du Guesclin</a></strong>.</div>
+                  <div class="sub-desc">&bull; <strong>1380-1422</strong> : Règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charles_VI_de_France" target="_blank">Charles VI le Fol</a> (crises de folie à 24 ans en 1392) &bull; Guerre civile entre <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Armagnacs" target="_blank">Armagnacs</a> et <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bourguignons_(parti)" target="_blank">Bourguignons</a>.</div>
+                  <div class="sub-desc">&bull; <strong>1415</strong> : Désastre d'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_d%27Azincourt" target="_blank">Azincourt</a></strong> face à <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Henri_V_(roi_d%27Angleterre)" target="_blank">Henri V d'Angleterre</a>.</div>
+                  <div class="sub-desc">&bull; <strong>1420</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Troyes" target="_blank">Traité de Troyes</a></strong> qui déshérite le dauphin Charles au profit d'Henri V.</div>
+                  <div class="sub-desc">&bull; <strong>1422</strong> : Mort de Charles VI &bull; Le dauphin <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charles_VII_de_France" target="_blank">Charles VII</a> se réfugie à Bourges (« le petit roi de Bourges »).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-11">
+                <td class="event-date-cell"><span class="date-badge">1412 &bull; 1429 &bull; 1431</span></td>
+                <td>
+                  Épopée de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jeanne_d%27Arc" target="_blank">Jeanne d'Arc</a></strong> (née vers 1412 à <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Domr%C3%A9my-la-Pucelle" target="_blank">Domrémy</a> en Lorraine).
+                  <div class="sub-desc">&bull; <strong>1429</strong> : Délivre le <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Si%C3%A8ge_d%27Orl%C3%A9ans_(1428-1429)" target="_blank">Siège d'Orléans</a></strong> et fait sacrer le roi <strong>Charles VII à Reims</strong>.</div>
+                  <div class="sub-desc">&bull; <strong>1431</strong> : Capturée à Compiègne, vendue aux Anglais, condamnée pour hérésie et <strong>brûlée vive sur le bûcher à Rouen</strong> le 30 mai 1431.</div>
+                  <div class="sub-desc">&bull; <strong>1453</strong> : Victoire de Castillon &bull; <strong>Fin de la Guerre de Cent Ans</strong> (les Anglais ne conservent que Calais).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-12">
+                <td class="event-date-cell"><span class="date-badge">1453 &rarr; 1492</span></td>
+                <td>
+                  <strong>Tournants vers les Temps Modernes :</strong>
+                  <div class="sub-desc">&bull; <strong>1453</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Chute_de_Constantinople" target="_blank">Chute de Constantinople</a> aux mains des Ottomans &bull; Invention de l'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Imprimerie" target="_blank">imprimerie</a></strong> à caractères mobiles par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Johannes_Gutenberg" target="_blank">Johannes Gutenberg</a></strong> (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bible_de_Gutenberg" target="_blank">Bible à 42 lignes</a> vers 1455).</div>
+                  <div class="sub-desc">&bull; <strong>1487</strong> : Le Portugais <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bartolomeu_Dias" target="_blank">Bartolomeu Dias</a></strong> franchit le <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cap_de_Bonne-Esp%C3%A9rance" target="_blank">cap de Bonne-Espérance</a> (Sud de l'Afrique).</div>
+                  <div class="sub-desc">&bull; <strong>1492</strong> : Le Génois <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Christophe_Colomb" target="_blank">Christophe Colomb</a></strong> atteint l'Amérique au service de l'Espagne &bull; <strong>Marque traditionnelle de la fin du Moyen Âge</strong>.</div>
+                </td>
+              </tr>
+            </table>
+            <div class="empty-state-msg">Aucun repère sélectionné sur la frise ci-dessus.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-right">
+        <!-- Dynasties Summary -->
+        <div class="notes-box">
+          <div class="nb-title">👑 DYNASTIES MÉDIÉVALES FRANÇAISES</div>
+          <div class="dynasties-badge-list">
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/M%C3%A9rovingiens" target="_blank">Mérovingiens (481-751)</a></strong> : Clovis Ier, Dagobert Ier, rois fainéants.</div>
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Carolingiens" target="_blank">Carolingiens (751-987)</a></strong> : Pépin le Bref, Charlemagne, Traité de Verdun (843).</div>
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cap%C3%A9tiens_directs" target="_blank">Capétiens directs (987-1328)</a></strong> : Hugues Capet, Philippe Auguste, Saint Louis, Philippe IV le Bel.</div>
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Valois" target="_blank">Valois (1328-1589)</a></strong> : Guerre de Cent Ans, Charles V, Charles VII, Louis XI.</div>
+          </div>
+        </div>
+
+        <!-- Feudalism & Society Mémo -->
+        <div class="notes-box">
+          <div class="nb-title">🏰 SCHÉMA FÉODAL & SOCIÉTÉ MÉDIÉVALE</div>
+          <div style="font-size: 11px; color: #4a5568; line-height: 1.4;">
+            &bull; <strong>Les 3 Ordres de la société</strong> : <em>Bellatores</em> (ceux qui combattent : <strong>seigneurs</strong>, chevaliers), <em>Oratores</em> (ceux qui prient : <strong>clergé</strong>), <em>Laboratores</em> (ceux qui travaillent : <strong>paysans</strong>, <strong>serfs</strong> attachés à la terre, <strong>vilains</strong> libres, <strong>bourgeois</strong> des villes).<br>
+            &bull; <strong>Lien féodo-vassalique</strong> : Contrat d'<strong>hommage</strong> unissant le <strong>suzerain</strong> et son <strong>vassal</strong> en échange d'un <strong>fief</strong> (terre). Le vassal qui trahit son serment devient <strong>félon</strong>.<br>
+            &bull; <strong>Conflit féodal franco-anglais</strong> : Par le mariage d'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ali%C3%A9nor_d%27Aquitaine" target="_blank">Aliénor d'Aquitaine</a></strong> avec Henri II Plantagenêt, les rois d'Angleterre possèdent la Normandie, l'Anjou et l'Aquitaine, tout en étant vassaux du roi de France.
+          </div>
+        </div>
+
+        <!-- Innovations transition Mémo -->
+        <div class="notes-box">
+          <div class="nb-title">🚀 LES GRANDES AVANCÉES & GRANDES DÉCOUVERTES</div>
+          <div style="font-size: 10.8px; color: #4a5568; line-height: 1.38;">
+            &bull; <strong>Armement & Poudre</strong> : La <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Poudre_%C3%A0_canon" target="_blank">poudre à canon</a> (inventée en Chine) arrive en Europe au XIVe siècle &rarr; déclin des châteaux forts féodaux et essor des armes à feu (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Arquebuse" target="_blank">arquebuses</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Mousquet" target="_blank">mousquets</a>).<br>
+            &bull; <strong>Navigation</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Astrolabe" target="_blank">Astrolabe</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Boussole" target="_blank">boussole</a> et <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Caravelle_(navire)" target="_blank">caravelle</a> permettent les Grandes Découvertes :
+            <div style="padding-left: 6px; margin-top: 2px;">
+              - 1487 : Bartolomeu Dias (Cap de Bonne-Espérance)<br>
+              - 1492 : Christophe Colomb (Amérique)<br>
+              - 1498 : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Vasco_de_Gama" target="_blank">Vasco de Gama</a> atteint les Indes par la mer<br>
+              - 1519-1522 : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fernand_de_Magellan" target="_blank">Magellan</a> & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Juan_Sebasti%C3%A1n_Elcano" target="_blank">Elcano</a> réalisent le 1<sup>er</sup> tour du monde<br>
+              - 1534 : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jacques_Cartier" target="_blank">Jacques Cartier</a> découvre le Canada (fleuve Saint-Laurent)<br>
+              - 1543 : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Nicolas_Copernic" target="_blank">Nicolas Copernic</a> théorise l'héliocentrisme (confirmé par <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Galil%C3%A9e_(savant)" target="_blank">Galilée</a> en 1610)
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable workspace -->
+        <div class="notes-box">
+          <div class="nb-title">✍️ NOTES & AJOUTS PERSONNELS (ÉDITABLE)</div>
+          <div class="blank-canvas" contenteditable="true">Cliquez ici pour taper vos remarques, résumés de cours ou points de révision...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNode(nodeElement) {
+      if (nodeElement.classList.contains('selected')) {
+        nodeElement.classList.remove('selected');
+        nodeElement.classList.add('unselected');
+      } else {
+        nodeElement.classList.add('selected');
+        nodeElement.classList.remove('unselected');
+      }
+      updateTableVisibility();
+    }
+
+    function selectAll() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.add('selected');
+        n.classList.remove('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function resetFilter() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.remove('selected');
+        n.classList.add('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function updateTableVisibility() {
+      const selectedNodes = document.querySelectorAll('.timeline-node.selected');
+      const selectedEventKeys = Array.from(selectedNodes).map(n => n.getAttribute('data-event'));
+
+      const rows = document.querySelectorAll('.event-row');
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const eventKey = row.getAttribute('data-event');
+        if (selectedEventKeys.includes(eventKey)) {
+          row.classList.remove('hidden-row');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden-row');
+        }
+      });
+
+      const countBadge = document.querySelector('.count-badge');
+      if (countBadge) {
+        countBadge.textContent = visibleCount + ' sélectionné(s) / ' + rows.length;
+      }
+
+      const emptyMsg = document.querySelector('.empty-state-msg');
+      if (emptyMsg) {
+        emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+      }
+    }
+  </script>
+
+</body>
+</html>

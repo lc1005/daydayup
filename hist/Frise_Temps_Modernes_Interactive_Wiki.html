@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frise Chronologique : Les Temps Modernes</title>
+<style>
+  :root {
+    --c-tempsmod: #276749;
+    --c-mod-light: #e6f4ed;
+    --bg-page: #f4f6f9;
+    --border-color: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --link-color: #276749;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.5;
+  }
+
+  /* Wiki Link Styling */
+  a.wiki-link {
+    color: var(--link-color);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--link-color);
+    transition: color 0.15s ease, border-bottom-color 0.15s ease;
+  }
+
+  a.wiki-link:hover {
+    color: #143725;
+    border-bottom: 1px solid #143725;
+    background-color: rgba(39, 103, 73, 0.08);
+    border-radius: 2px;
+  }
+
+  .toolbar {
+    max-width: 1320px;
+    margin: 0 auto 20px auto;
+    background: #ffffff;
+    padding: 14px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .toolbar-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1a202c;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+  }
+
+  .btn-print {
+    background: var(--c-tempsmod);
+    color: #ffffff;
+    border-color: var(--c-tempsmod);
+  }
+  .btn-print:hover {
+    background: #1e5239;
+  }
+
+  .page-sheet {
+    max-width: 1320px;
+    margin: 0 auto 28px auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    padding: 22px 26px;
+    border: 1px solid var(--border-color);
+  }
+
+  .page-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #2d3748;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+
+  .period-badge {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-tempsmod);
+  }
+
+  .period-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    border: 1px solid #cbd5e0;
+    background: #f7fafc;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #4a5568;
+    white-space: nowrap;
+  }
+
+  /* Horizontal Timeline Bar */
+  .timeline-track-container {
+    background: #fafbfc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 14px 14px 14px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .timeline-track-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d3748;
+  }
+
+  .timeline-hint {
+    font-size: 11px;
+    font-weight: normal;
+    color: #718096;
+  }
+
+  .track-controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-track-action {
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    cursor: pointer;
+    color: #4a5568;
+    transition: all 0.15s;
+  }
+  .btn-track-action:hover {
+    background: #edf2f7;
+    color: #1a202c;
+  }
+
+  .horizontal-frise {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 4px 6px 4px;
+    overflow-x: auto;
+  }
+
+  .horizontal-frise::before {
+    content: "";
+    position: absolute;
+    top: 28px;
+    left: 15px;
+    right: 15px;
+    height: 4px;
+    background: #cbd5e0;
+    border-radius: 2px;
+    z-index: 1;
+  }
+
+  .timeline-node {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    min-width: 95px;
+    max-width: 115px;
+    text-align: center;
+  }
+
+  .timeline-node:hover {
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .node-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #a0aec0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+  }
+
+  .node-date {
+    margin-top: 5px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #4a5568;
+    background: #edf2f7;
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+  }
+
+  .node-label {
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 600;
+    color: #718096;
+    line-height: 1.2;
+    max-width: 105px;
+    transition: all 0.2s;
+  }
+
+  .timeline-node.selected .node-icon {
+    border-color: var(--c-tempsmod);
+    background: var(--c-mod-light);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px rgba(39, 103, 73, 0.35);
+  }
+  .timeline-node.selected .node-date {
+    background: var(--c-tempsmod);
+    color: #fff;
+    border-color: var(--c-tempsmod);
+  }
+  .timeline-node.selected .node-label {
+    color: var(--c-tempsmod);
+    font-weight: 700;
+  }
+
+  .timeline-node.unselected {
+    opacity: 0.35;
+    filter: grayscale(80%);
+  }
+
+  /* Two Column Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 58% 42%;
+    gap: 18px;
+  }
+
+  .section-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #ffffff;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .sec-head {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--c-tempsmod);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sec-body {
+    padding: 8px 10px;
+  }
+
+  .table-events {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .event-row {
+    transition: all 0.2s ease;
+  }
+
+  .event-row td {
+    padding: 6.5px 4px;
+    vertical-align: top;
+    font-size: 11.8px;
+    line-height: 1.4;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .event-row:last-child td {
+    border-bottom: none;
+  }
+
+  .event-row:hover {
+    background: #fafbfc;
+  }
+
+  .event-row.hidden-row {
+    display: none !important;
+  }
+
+  .event-date-cell {
+    width: 22%;
+  }
+
+  .date-badge {
+    display: inline-block;
+    font-weight: 700;
+    background: #edf2f7;
+    color: #1a202c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    font-size: 10.5px;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 80px;
+  }
+
+  .sub-desc {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #4a5568;
+    line-height: 1.38;
+  }
+
+  .empty-state-msg {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #a0aec0;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  /* Right column notes & synthesis */
+  .notes-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #f8fafc;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .nb-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--c-tempsmod);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #cbd5e0;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  .write-line {
+    border-bottom: 1px dotted #a0aec0;
+    height: 20px;
+    margin-bottom: 3px;
+  }
+
+  .blank-canvas {
+    border: 1px dashed #cbd5e0;
+    background: #ffffff;
+    border-radius: 4px;
+    min-height: 90px;
+    padding: 10px;
+    color: #2d3748;
+    font-size: 11px;
+    outline: none;
+    line-height: 1.45;
+  }
+
+  .blank-canvas:focus {
+    border-color: #38a169;
+    background: #fafcff;
+  }
+
+  .dynasties-badge-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: #2d3748;
+  }
+
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 6mm 8mm;
+      background-color: #ffffff;
+    }
+
+    body {
+      padding: 0;
+      background-color: #ffffff;
+    }
+
+    a.wiki-link {
+      color: inherit !important;
+      text-decoration: none !important;
+      border-bottom: none !important;
+    }
+
+    .toolbar, .track-controls, .timeline-hint {
+      display: none !important;
+    }
+
+    .page-sheet {
+      box-shadow: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      max-width: 100%;
+    }
+
+    .timeline-track-container {
+      padding: 4px 8px 6px 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .node-icon {
+      width: 22px;
+      height: 22px;
+      font-size: 10px;
+    }
+
+    .node-date {
+      font-size: 8px;
+      padding: 0 2px;
+    }
+
+    .node-label {
+      font-size: 7.5px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Global Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>📜 Frise Chronologique : Les Temps Modernes (1492 &rarr; 1789)</span>
+    </div>
+    <div>
+      <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer / Sauvegarder en PDF</button>
+    </div>
+  </div>
+
+  <div class="page-sheet" id="card-tempsmod">
+    <div class="page-header">
+      <div>
+        <div class="period-badge">4. <a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89poque_moderne" target="_blank">LES TEMPS MODERNES</a> (1492 &rarr; 1789 ap. J.-C.)</div>
+        <div class="period-desc">Grandes Découvertes, Renaissance, Guerres de Religion, Monarchie Absolue et Lumières</div>
+      </div>
+      <div class="header-badge"><strong>Fiche N° 4</strong> | Temps Modernes</div>
+    </div>
+
+    <!-- Horizontal Interactive Timeline Track (Clickable nodes) -->
+    <div class="timeline-track-container">
+      <div class="timeline-track-header">
+        <div>
+          <span>⚡ FRISE CHRONOLOGIQUE VISUELLE</span>
+          <span class="timeline-hint">(Cliquez sur les icônes pour filtrer / multi-sélectionner les événements ci-dessous)</span>
+        </div>
+        <div class="track-controls">
+          <button class="btn-track-action" onclick="selectAll()">Tout afficher</button>
+          <button class="btn-track-action" onclick="resetFilter()">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="horizontal-frise">
+        <div class="timeline-node selected" data-event="ev-1" onclick="toggleNode(this)">
+          <div class="node-icon">⛵</div>
+          <div class="node-date">1492</div>
+          <div class="node-label">Grandes Découvertes</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-2" onclick="toggleNode(this)">
+          <div class="node-icon">🎨</div>
+          <div class="node-date">1515 / 1539</div>
+          <div class="node-label">François Ier & Villers-Cotterêts</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-3" onclick="toggleNode(this)">
+          <div class="node-icon">🕊️</div>
+          <div class="node-date">1562 &rarr; 1598</div>
+          <div class="node-label">Guerres Religion & Édit Nantes</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-4" onclick="toggleNode(this)">
+          <div class="node-icon">👑</div>
+          <div class="node-date">1610 / 1643</div>
+          <div class="node-label">Louis XIII & Richelieu</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-5" onclick="toggleNode(this)">
+          <div class="node-icon">☀️</div>
+          <div class="node-date">1661 &rarr; 1715</div>
+          <div class="node-label">Louis XIV & Absolutisme</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-6" onclick="toggleNode(this)">
+          <div class="node-icon">⚜️</div>
+          <div class="node-date">1715 &rarr; 1774</div>
+          <div class="node-label">Règne de Louis XV</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-7" onclick="toggleNode(this)">
+          <div class="node-icon">💡</div>
+          <div class="node-date">XVIIIe siècle</div>
+          <div class="node-label">Siècle des Lumières</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-8" onclick="toggleNode(this)">
+          <div class="node-icon">🗽</div>
+          <div class="node-date">1776</div>
+          <div class="node-label">Indépendance États-Unis</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-9" onclick="toggleNode(this)">
+          <div class="node-icon">🔥</div>
+          <div class="node-date">1789 (mai-août)</div>
+          <div class="node-label">Révolution : Bastille & DDHC</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-10" onclick="toggleNode(this)">
+          <div class="node-icon">🏛️</div>
+          <div class="node-date">1792 &rarr; 1795</div>
+          <div class="node-label">Ire République, Valmy & Terreur</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid Content -->
+    <div class="main-grid">
+      <div class="grid-left">
+        <div class="section-box">
+          <div class="sec-head">
+            <span>📍 REPÈRES CHRONOLOGIQUES FONDAMENTAUX</span>
+            <span class="count-badge" style="font-size: 11px; font-weight: normal; opacity: 0.9;">10 repères majeurs</span>
+          </div>
+          <div class="sec-body">
+            <table class="table-events">
+              <tr class="event-row" data-event="ev-1">
+                <td class="event-date-cell"><span class="date-badge">1492 &bull; 1494</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Grandes_d%C3%A9couvertes" target="_blank">Grandes Découvertes</a> & Début des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerres_d%27Italie" target="_blank">Guerres d'Italie</a> (1494) :</strong>
+                  <div class="sub-desc">&bull; <strong>1492</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Christophe_Colomb" target="_blank">Christophe Colomb</a> atteint l'Amérique au service de l'Espagne (il croyait atteindre les Indes en Asie). Fin du Moyen Âge et début des Temps Modernes.</div>
+                  <div class="sub-desc">&bull; <strong>1494</strong> : Naissance de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Ier_(roi_de_France)" target="_blank">François Ier</a> &bull; Expéditions italiennes de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charles_VIII_(roi_de_France)" target="_blank">Charles VIII</a> puis <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_XII" target="_blank">Louis XII</a>, important la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Renaissance_fran%C3%A7aise" target="_blank">Renaissance</a> en France.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-2">
+                <td class="event-date-cell"><span class="date-badge">1515 &bull; 1539</span></td>
+                <td>
+                  <strong>Règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Ier_(roi_de_France)" target="_blank">François Ier</a> (1515-1547) :</strong>
+                  <div class="sub-desc">&bull; <strong>1515</strong> : Victoire de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Marignan" target="_blank">Marignan</a></strong> sur les mercenaires suisses &bull; Signature de la « <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Paix_perp%C3%A9tuelle_(1516)" target="_blank">paix perpétuelle</a> » avec la Suisse en 1516.</div>
+                  <div class="sub-desc">&bull; <strong>1519</strong> : Naissance de son fils <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Henri_II_(roi_de_France)" target="_blank">Henri II</a> &bull; Début du conflit contre l'empereur du Saint-Empire <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Charles_Quint" target="_blank">Charles Quint</a> (Défaite et capture du roi à <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Pavie_(1525)" target="_blank">Pavie</a> en 1525).</div>
+                  <div class="sub-desc">&bull; <strong>1539</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ordonnance_de_Villers-Cotter%C3%AAts" target="_blank">Ordonnance de Villers-Cotterêts</a></strong> : Le français devient la langue officielle du droit et de l'administration royale à la place du latin ; instaure l'état civil tenu par le clergé.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-3">
+                <td class="event-date-cell"><span class="date-badge">1562 &rarr; 1598 &bull; 1610</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerres_de_Religion_(France)" target="_blank">Guerres de Religion</a> (1562-1598) & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Henri_IV_(roi_de_France)" target="_blank">Henri IV</a> :</strong>
+                  <div class="sub-desc">&bull; Conflits civils entre catholiques (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ligue_catholique_(France)" target="_blank">Ligue</a>) et protestants (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Huguenot" target="_blank">huguenots</a>) faisant près de 2 millions de victimes.</div>
+                  <div class="sub-desc">&bull; <strong>23-24 août 1572</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Massacre_de_la_Saint-Barth%C3%A9lemy" target="_blank">Massacre de la Saint-Barthélemy</a></strong> à Paris et en province.</div>
+                  <div class="sub-desc">&bull; <strong>1589</strong> : Henri de Navarre (protestant) devient roi sous le nom d'<strong>Henri IV</strong>, premier de la dynastie des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Bourbon" target="_blank">Bourbons</a>. Il abjure le protestantisme (« <em>Paris vaut bien une messe</em> »).</div>
+                  <div class="sub-desc">&bull; <strong>1598</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89dit_de_Nantes" target="_blank">Édit de Nantes</a></strong> : Accorde la liberté de culte et des places de sûreté aux protestants, rétablissant la paix religieuse. Reconstruit le royaume avec le ministre <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maximilien_de_B%C3%A9thune,_duc_de_Sully" target="_blank">Sully</a>.</div>
+                  <div class="sub-desc">&bull; <strong>14 mai 1610</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Assassinat_d%27Henri_IV" target="_blank">Assassinat d'Henri IV</a></strong> par le catholique fanatique <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Ravaillac" target="_blank">François Ravaillac</a>.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-4">
+                <td class="event-date-cell"><span class="date-badge">1610 &rarr; 1643</span></td>
+                <td>
+                  <strong>Règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_XIII" target="_blank">Louis XIII</a> (1601-1643) & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cardinal_de_Richelieu" target="_blank">Richelieu</a> :</strong>
+                  <div class="sub-desc">&bull; <strong>1610-1617</strong> : Régence de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Marie_de_M%C3%A9dicis" target="_blank">Marie de Médicis</a> sous l'influence de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Concino_Concini" target="_blank">Concini</a> (assassiné en 1617 lors de la prise de pouvoir de Louis XIII).</div>
+                  <div class="sub-desc">&bull; <strong>1622</strong> : Création du corps des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Mousquetaire" target="_blank">Mousquetaires de la garde</a>.</div>
+                  <div class="sub-desc">&bull; <strong>1624-1642</strong> : Ministère du cardinal de <strong>Richelieu</strong> : soumission des protestants rebelles (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Si%C3%A8ge_de_La_Rochelle_(1627-1628)" target="_blank">Siège de La Rochelle</a> 1627-1628), abaissement de la noblesse et engagement dans la <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerre_de_Trente_Ans" target="_blank">Guerre de Trente Ans (1618-1648)</a></strong> contre les <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Habsbourg" target="_blank">Habsbourg</a>.</div>
+                  <div class="sub-desc">&bull; <strong>1642 &bull; 1643</strong> : Morts successives de Richelieu puis de Louis XIII.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-5">
+                <td class="event-date-cell"><span class="date-badge">1643 &bull; 1661 &rarr; 1715</span></td>
+                <td>
+                  <strong>Règne personnel de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_XIV" target="_blank">Louis XIV</a> (Le Roi-Soleil) :</strong>
+                  <div class="sub-desc">&bull; <strong>1643-1661</strong> : Régence d'<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Anne_d%27Autriche_(1601-1666)" target="_blank">Anne d'Autriche</a> et ministère de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jules_Mazarin" target="_blank">Mazarin</a> &bull; Écrasement de la révolte de la <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fronde_(histoire)" target="_blank">Fronde (1648-1653)</a></strong> &bull; Sacre à Reims (1654).</div>
+                  <div class="sub-desc">&bull; <strong>1661</strong> : Prise du pouvoir personnel à la mort de Mazarin &bull; Disgrâce de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Nicolas_Fouquet" target="_blank">Nicolas Fouquet</a>. Apogée de la <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Monarchie_absolue_de_droit_divin" target="_blank">monarchie absolue de droit divin</a></strong>.</div>
+                  <div class="sub-desc">&bull; Ministres majeurs : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean-Baptiste_Colbert" target="_blank">Colbert</a> (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Mercantilisme" target="_blank">mercantilisme</a>, manufactures, Académies), <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Michel_Le_Tellier_de_Louvois" target="_blank">Louvois</a> (armée) et <a class="wiki-link" href="https://fr.wikipedia.org/wiki/S%C3%A9bastien_Le_Prestre_de_Vauban" target="_blank">Vauban</a> (fortifications).</div>
+                  <div class="sub-desc">&bull; <strong>1670 &bull; 1682</strong> : Construction de l'<a class="wiki-link" href="https://fr.wikipedia.org/wiki/H%C3%B4tel_des_Invalides" target="_blank">Hôtel des Invalides</a> &bull; Installation de la Cour au <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ch%C3%A2teau_de_Versailles" target="_blank">Château de Versailles (1682)</a></strong>.</div>
+                  <div class="sub-desc">&bull; <strong>1685</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89dit_de_Fontainebleau_(1685)" target="_blank">Révocation de l'Édit de Nantes</a></strong> (Édit de Fontainebleau) entraînant l'exil de 200 000 huguenots.</div>
+                  <div class="sub-desc">&bull; Multiples guerres (Hollande, Espagne, Ligue d'Augsbourg, Succession d'Espagne).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-6">
+                <td class="event-date-cell"><span class="date-badge">1715 &rarr; 1774</span></td>
+                <td>
+                  <strong>Règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_XV" target="_blank">Louis XV</a> (Le Bien-Aimé) :</strong>
+                  <div class="sub-desc">&bull; <strong>1715-1723</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/R%C3%A9gence_(1715-1723)" target="_blank">Régence de Philippe d'Orléans</a> durant la minorité du roi.</div>
+                  <div class="sub-desc">&bull; Mariage avec <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Marie_Leszczynska" target="_blank">Marie Leszczynska</a> (fille du roi détrôné de Pologne).</div>
+                  <div class="sub-desc">&bull; <strong>1756-1763</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerre_de_Sept_Ans" target="_blank">Guerre de Sept Ans</a></strong> contre la Prusse et la Grande-Bretagne &bull; <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Paris_(1763)" target="_blank">Traité de Paris (1763)</a> : La France cède la Nouvelle-France (Canada) et ses comptoirs en Inde aux Britanniques.</div>
+                  <div class="sub-desc">&bull; <strong>1766 &bull; 1768</strong> : Annexion du duché de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Lorraine" target="_blank">Lorraine</a> à la mort de Stanislas Leszczynski (1766) &bull; Achat de la <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Corse" target="_blank">Corse</a></strong> à Gênes par le <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Versailles_(1768)" target="_blank">traité de Versailles (1768)</a>.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-7">
+                <td class="event-date-cell"><span class="date-badge">XVIIIe siècle</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Si%C3%A8cle_des_Lumi%C3%A8res" target="_blank">Le Siècle des Lumières</a> :</strong>
+                  <div class="sub-desc">&bull; Mouvement intellectuel et philosophique diffusé dans les <strong>salons</strong>, cafés et académies. Remise en cause de la monarchie absolue de droit divin et de l'intolérance religieuse.</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Montesquieu" target="_blank">Montesquieu</a></strong> (<em>De l'esprit des lois</em> : séparation des pouvoirs exécutif, législatif, judiciaire).</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Voltaire" target="_blank">Voltaire</a></strong> (tolérance, liberté d'opinion, lutte contre le fanatisme religieux).</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean-Jacques_Rousseau" target="_blank">Jean-Jacques Rousseau</a></strong> (<em>Du contrat social</em> : souveraineté du peuple et égalité).</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Denis_Diderot" target="_blank">Diderot</a> & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean_Le_Rond_d%27Alembert" target="_blank">d'Alembert</a></strong> : Publication de l'<strong><em><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Encyclop%C3%A9die_ou_Dictionnaire_raisonn%C3%A9_des_sciences,_des_arts_et_des_m%C3%A9tiers" target="_blank">Encyclopédie</a></em></strong> (1751-1772) pour vulgariser l'ensemble des connaissances humaines.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-8">
+                <td class="event-date-cell"><span class="date-badge">1776</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/D%C3%A9claration_d%27ind%C3%A9pendance_des_%C3%89tats-Unis" target="_blank">Déclaration d'indépendance des États-Unis (4 juillet 1776)</a> :</strong>
+                  <div class="sub-desc">&bull; Naissance de la démocratie américaine influencée par les Lumières. Soutien militaire et financier français mené par <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Gilbert_du_Motier_de_La_Fayette" target="_blank">La Fayette</a> sous le règne de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Louis_XVI" target="_blank">Louis XVI</a> (aggravant le déficit financier français).</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-9">
+                <td class="event-date-cell"><span class="date-badge">1789 (mai &rarr; oct.)</span></td>
+                <td>
+                  <strong>Le Déclenchement de la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/R%C3%A9volution_fran%C3%A7aise" target="_blank">Révolution française (1789)</a> :</strong>
+                  <div class="sub-desc">&bull; <strong>5 mai 1789</strong> : Ouverture des <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89tats_g%C3%A9n%C3%A9raux_de_1789" target="_blank">États généraux</a></strong> à Versailles suite aux <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cahiers_de_dol%C3%A9ances" target="_blank">cahiers de doléances</a>.</div>
+                  <div class="sub-desc">&bull; <strong>20 juin 1789</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Serment_du_Jeu_de_paume" target="_blank">Serment du Jeu de paume</a></strong> : Les députés du Tiers-État et leurs alliés jurent de ne pas se séparer avant d'avoir donné une <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Constitution" target="_blank">Constitution</a> à la France.</div>
+                  <div class="sub-desc">&bull; <strong>14 juillet 1789</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Prise_de_la_Bastille" target="_blank">Prise de la Bastille</a></strong> par le peuple de Paris (symbole de l'arbitraire royal).</div>
+                  <div class="sub-desc">&bull; <strong>Nuit du 4 août 1789</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Nuit_du_4_ao%C3%BBt_1789" target="_blank">Abolition des privilèges</a></strong> féodaux par l'Assemblée nationale constituante.</div>
+                  <div class="sub-desc">&bull; <strong>26 août 1789</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/D%C3%A9claration_des_droits_de_l%27homme_et_du_citoyen_de_1789" target="_blank">Déclaration des Droits de l'Homme et du Citoyen (DDHC)</a></strong> (« <em>Les hommes naissent et demeurent libres et égaux en droits</em> »).</div>
+                  <div class="sub-desc">&bull; <strong>5-6 octobre 1789</strong> : Les femmes parisiennes marchent sur Versailles et ramènent la famille royale au <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Palais_des_Tuileries" target="_blank">Palais des Tuileries</a> à Paris.</div>
+                </td>
+              </tr>
+
+              <tr class="event-row" data-event="ev-10">
+                <td class="event-date-cell"><span class="date-badge">1791 &rarr; 1795</span></td>
+                <td>
+                  <strong>De la Chute de la Royauté à la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Premi%C3%A8re_R%C3%A9publique_(France)" target="_blank">Première République</a> & la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Terreur_(R%C3%A9volution_fran%C3%A7aise)" target="_blank">Terreur</a> :</strong>
+                  <div class="sub-desc">&bull; <strong>Juin 1791</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fuite_de_Louis_XVI_%C3%A0_Varennes" target="_blank">Fuite de Varennes</a> (arrestation du roi tentant de fuir à l'étranger).</div>
+                  <div class="sub-desc">&bull; <strong>Avril 1792</strong> : Déclaration de guerre à l'Autriche &bull; Composition du <em>Chant de guerre pour l'armée du Rhin</em> (<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/La_Marseillaise" target="_blank">La Marseillaise</a></strong> de Rouget de Lisle).</div>
+                  <div class="sub-desc">&bull; <strong>10 août 1792</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Prise_des_Tuileries" target="_blank">Prise des Tuileries</a></strong> par les <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Sans-culottes" target="_blank">Sans-culottes</a></strong> &bull; Chute de la monarchie, la famille royale est enfermée à la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Prison_du_Temple" target="_blank">prison du Temple</a>.</div>
+                  <div class="sub-desc">&bull; <strong>20-22 septembre 1792</strong> : Victoire de <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Bataille_de_Valmy" target="_blank">Valmy</a></strong> contre les Prussiens &bull; Proclamation de la <strong>Première République (22 septembre 1792)</strong>.</div>
+                  <div class="sub-desc">&bull; <strong>21 janvier 1793</strong> : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Ex%C3%A9cution_de_Louis_XVI" target="_blank">Exécution de Louis XVI</a></strong> (Louis Capet) guillotiné sur la place de la Révolution.</div>
+                  <div class="sub-desc">&bull; <strong>1793-1794</strong> : <strong>La Terreur</strong> dirigée par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maximilien_de_Robespierre" target="_blank">Robespierre</a></strong> et le <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Comit%C3%A9_de_salut_public" target="_blank">Comité de salut public</a> (Guerre civile de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Guerre_de_Vend%C3%A9e" target="_blank">Vendée</a>, loi des suspects, exécution de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Georges_Jacques_Danton" target="_blank">Danton</a>). Chute et exécution de Robespierre (9 thermidor an II / 28 juillet 1794).</div>
+                  <div class="sub-desc">&bull; <strong>1795</strong> : Instauration du <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Directoire" target="_blank">Directoire</a></strong> &bull; Adoption du système métrique (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/M%C3%A8tre" target="_blank">mètre</a>) et fondation de l'<strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89cole_polytechnique_(France)" target="_blank">École polytechnique (1794)</a></strong>.</div>
+                </td>
+              </tr>
+            </table>
+            <div class="empty-state-msg">Aucun repère sélectionné sur la frise ci-dessus.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-right">
+        <!-- Dynasties & Political Summary -->
+        <div class="notes-box">
+          <div class="nb-title">👑 LES MONARCHIES DES TEMPS MODERNES</div>
+          <div class="dynasties-badge-list">
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Valois" target="_blank">Valois-Angoulême (1515-1589)</a></strong> : François Ier, Henri II, François II, Charles IX, Henri III.</div>
+            <div>&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maison_de_Bourbon" target="_blank">Dynastie des Bourbons (1589-1792)</a></strong> : Henri IV, Louis XIII, Louis XIV, Louis XV, Louis XVI.</div>
+            <div>&bull; <strong>Grands Ministres</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Maximilien_de_B%C3%A9thune,_duc_de_Sully" target="_blank">Sully</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Cardinal_de_Richelieu" target="_blank">Richelieu</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jules_Mazarin" target="_blank">Mazarin</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean-Baptiste_Colbert" target="_blank">Colbert</a>.</div>
+          </div>
+        </div>
+
+        <!-- Renaissance & Humanisme -->
+        <div class="notes-box">
+          <div class="nb-title">🎨 HUMANISME, REFORME & RENAISSANCE</div>
+          <div style="font-size: 11px; color: #4a5568; line-height: 1.4;">
+            &bull; <strong>Redécouverte de l'Antiquité</strong> et foi en l'Homme : Écrivains et poètes majeurs : <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Fran%C3%A7ois_Rabelais" target="_blank">François Rabelais</a></strong>, <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Pierre_de_Ronsard" target="_blank">Pierre de Ronsard</a></strong>, <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Joachim_du_Bellay" target="_blank">Joachim du Bellay</a></strong> (<a class="wiki-link" href="https://fr.wikipedia.org/wiki/La_Pl%C3%A9iade" target="_blank">La Pléiade</a>).<br>
+            &bull; <strong>La <a class="wiki-link" href="https://fr.wikipedia.org/wiki/R%C3%A9forme_protestante" target="_blank">Réforme protestante</a></strong> : Dénonciation du trafic des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Indulgence_(catholicisme)" target="_blank">indulgences</a> par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Martin_Luther" target="_blank">Martin Luther</a></strong> (1517) en Allemagne &bull; Développement du calvinisme par <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Jean_Calvin" target="_blank">Jean Calvin</a></strong> en France et à Genève.
+          </div>
+        </div>
+
+        <!-- Societal Structure & Revolution Causes -->
+        <div class="notes-box">
+          <div class="nb-title">⚖️ SOCIÉTÉ D'ORDRES & CAUSES DE LA RÉVOLUTION</div>
+          <div style="font-size: 11px; color: #4a5568; line-height: 1.4;">
+            &bull; <strong>Société d'Ancien Régime</strong> : <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Clerg%C3%A9" target="_blank">Clergé</a> (1%) & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Noblesse" target="_blank">Noblesse</a> (2%) privilégiés (exempts d'impôts directs) ; <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Tiers-%C3%89tat" target="_blank">Tiers-État</a> (97% : paysans, artisans, bourgeois) écrasé d'impôts (la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Taille_(imp%C3%B4t)" target="_blank">taille</a>, la gabelle, la dîme).<br>
+            &bull; <strong>Causes de 1789</strong> : Crise financière majeure du royaume, mauvaises récoltes (crise du pain), blocage politique des réformes fiscales et influence des idées d'égalité des <strong>Lumières</strong>.
+          </div>
+        </div>
+
+        <!-- Editable workspace -->
+        <div class="notes-box">
+          <div class="nb-title">✍️ NOTES & AJOUTS PERSONNELS (ÉDITABLE)</div>
+          <div class="blank-canvas" contenteditable="true">Cliquez ici pour taper vos remarques, résumés de cours ou points de révision...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNode(nodeElement) {
+      if (nodeElement.classList.contains('selected')) {
+        nodeElement.classList.remove('selected');
+        nodeElement.classList.add('unselected');
+      } else {
+        nodeElement.classList.add('selected');
+        nodeElement.classList.remove('unselected');
+      }
+      updateTableVisibility();
+    }
+
+    function selectAll() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.add('selected');
+        n.classList.remove('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function resetFilter() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.remove('selected');
+        n.classList.add('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function updateTableVisibility() {
+      const selectedNodes = document.querySelectorAll('.timeline-node.selected');
+      const selectedEventKeys = Array.from(selectedNodes).map(n => n.getAttribute('data-event'));
+
+      const rows = document.querySelectorAll('.event-row');
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const eventKey = row.getAttribute('data-event');
+        if (selectedEventKeys.includes(eventKey)) {
+          row.classList.remove('hidden-row');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden-row');
+        }
+      });
+
+      const countBadge = document.querySelector('.count-badge');
+      if (countBadge) {
+        countBadge.textContent = visibleCount + ' sélectionné(s) / ' + rows.length;
+      }
+
+      const emptyMsg = document.querySelector('.empty-state-msg');
+      if (emptyMsg) {
+        emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+      }
+    }
+  </script>
+
+</body>
+</html>

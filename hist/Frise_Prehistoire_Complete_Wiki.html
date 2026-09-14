@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frise Chronologique : La Préhistoire (Enrichie)</title>
+<style>
+  :root {
+    --c-prehistoire: #7b5e48;
+    --c-pre-light: #efe8e2;
+    --bg-page: #f4f6f9;
+    --border-color: #e2e8f0;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --link-color: #2b6cb0;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.5;
+  }
+
+  /* Wiki Link Styling */
+  a.wiki-link {
+    color: var(--link-color);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--link-color);
+    transition: color 0.15s ease, border-bottom-color 0.15s ease;
+  }
+
+  a.wiki-link:hover {
+    color: #1a365d;
+    border-bottom: 1px solid #1a365d;
+    background-color: rgba(43, 108, 176, 0.08);
+    border-radius: 2px;
+  }
+
+  .toolbar {
+    max-width: 1280px;
+    margin: 0 auto 20px auto;
+    background: #ffffff;
+    padding: 14px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .toolbar-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1a202c;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+  }
+
+  .btn-print {
+    background: var(--c-prehistoire);
+    color: #ffffff;
+    border-color: var(--c-prehistoire);
+  }
+  .btn-print:hover {
+    background: #604633;
+  }
+
+  .page-sheet {
+    max-width: 1280px;
+    margin: 0 auto 28px auto;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    padding: 22px 26px;
+    border: 1px solid var(--border-color);
+  }
+
+  .page-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #2d3748;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+
+  .period-badge {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--c-prehistoire);
+  }
+
+  .period-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    border: 1px solid #cbd5e0;
+    background: #f7fafc;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #4a5568;
+    white-space: nowrap;
+  }
+
+  /* Horizontal Timeline Bar */
+  .timeline-track-container {
+    background: #fafbfc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 14px 14px 14px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .timeline-track-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2d3748;
+  }
+
+  .timeline-hint {
+    font-size: 11px;
+    font-weight: normal;
+    color: #718096;
+  }
+
+  .track-controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-track-action {
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    background: #ffffff;
+    cursor: pointer;
+    color: #4a5568;
+    transition: all 0.15s;
+  }
+  .btn-track-action:hover {
+    background: #edf2f7;
+    color: #1a202c;
+  }
+
+  .horizontal-frise {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 6px 6px 6px;
+  }
+
+  .horizontal-frise::before {
+    content: "";
+    position: absolute;
+    top: 28px;
+    left: 15px;
+    right: 15px;
+    height: 4px;
+    background: #cbd5e0;
+    border-radius: 2px;
+    z-index: 1;
+  }
+
+  .timeline-node {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 120px;
+    text-align: center;
+  }
+
+  .timeline-node:hover {
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .node-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #a0aec0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+  }
+
+  .node-date {
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #4a5568;
+    background: #edf2f7;
+    padding: 1px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+  }
+
+  .node-label {
+    margin-top: 3px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #718096;
+    line-height: 1.2;
+    max-width: 105px;
+    transition: all 0.2s;
+  }
+
+  .timeline-node.selected .node-icon {
+    border-color: var(--c-prehistoire);
+    background: var(--c-pre-light);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px rgba(123, 94, 72, 0.35);
+  }
+  .timeline-node.selected .node-date {
+    background: var(--c-prehistoire);
+    color: #fff;
+    border-color: var(--c-prehistoire);
+  }
+  .timeline-node.selected .node-label {
+    color: var(--c-prehistoire);
+    font-weight: 700;
+  }
+
+  .timeline-node.unselected {
+    opacity: 0.35;
+    filter: grayscale(80%);
+  }
+
+  /* Two Column Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 60% 40%;
+    gap: 18px;
+  }
+
+  .section-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #ffffff;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .sec-head {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--c-prehistoire);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sec-body {
+    padding: 8px 10px;
+  }
+
+  .table-events {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .event-row {
+    transition: all 0.2s ease;
+  }
+
+  .event-row td {
+    padding: 7px 4px;
+    vertical-align: top;
+    font-size: 12px;
+    line-height: 1.4;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .event-row:last-child td {
+    border-bottom: none;
+  }
+
+  .event-row:hover {
+    background: #fafbfc;
+  }
+
+  .event-row.hidden-row {
+    display: none !important;
+  }
+
+  .event-date-cell {
+    width: 25%;
+  }
+
+  .date-badge {
+    display: inline-block;
+    font-weight: 700;
+    background: #edf2f7;
+    color: #1a202c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e0;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 82px;
+  }
+
+  .sub-desc {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #4a5568;
+    line-height: 1.4;
+  }
+
+  .empty-state-msg {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #a0aec0;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  .notes-box {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #f8fafc;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .nb-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #4a5568;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #cbd5e0;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  .write-line {
+    border-bottom: 1px dotted #a0aec0;
+    height: 22px;
+    margin-bottom: 3px;
+  }
+
+  .blank-canvas {
+    border: 1px dashed #cbd5e0;
+    background: #ffffff;
+    border-radius: 4px;
+    min-height: 110px;
+    padding: 10px;
+    color: #a0aec0;
+    font-size: 11.5px;
+    outline: none;
+  }
+
+  .blank-canvas:focus {
+    border-color: #4299e1;
+    background: #fafcff;
+    color: #2d3748;
+  }
+
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 8mm 10mm;
+      background-color: #ffffff;
+    }
+
+    body {
+      padding: 0;
+      background-color: #ffffff;
+    }
+
+    a.wiki-link {
+      color: inherit !important;
+      text-decoration: none !important;
+      border-bottom: none !important;
+    }
+
+    .toolbar, .track-controls, .timeline-hint {
+      display: none !important;
+    }
+
+    .page-sheet {
+      box-shadow: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      max-width: 100%;
+    }
+
+    .timeline-track-container {
+      padding: 6px 10px 8px 10px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .node-icon {
+      width: 24px;
+      height: 24px;
+      font-size: 11px;
+    }
+
+    .node-date {
+      font-size: 8.5px;
+      padding: 0 3px;
+    }
+
+    .node-label {
+      font-size: 8px;
+    }
+
+    .blank-canvas {
+      min-height: 90px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Global Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>📜 Frise Chronologique : La Préhistoire</span>
+    </div>
+    <div>
+      <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer / Sauvegarder en PDF</button>
+    </div>
+  </div>
+
+  <div class="page-sheet" id="card-prehistoire">
+    <div class="page-header">
+      <div>
+        <div class="period-badge">1. <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Pr%C3%A9histoire" target="_blank">LA PRÉHISTOIRE</a> (~ -7 Ma &rarr; -3500 av. J.-C.)</div>
+        <div class="period-desc">Des premiers hominidés à l'invention de l'écriture</div>
+      </div>
+      <div class="header-badge"><strong>Fiche N° 1</strong> | Préhistoire</div>
+    </div>
+
+    <!-- Horizontal Interactive Timeline Track -->
+    <div class="timeline-track-container">
+      <div class="timeline-track-header">
+        <div>
+          <span>⚡ FRISE CHRONOLOGIQUE VISUELLE</span>
+          <span class="timeline-hint">(Cliquez sur les icônes pour filtrer / multi-sélectionner les événements ci-dessous)</span>
+        </div>
+        <div class="track-controls">
+          <button class="btn-track-action" onclick="selectAll()">Tout afficher</button>
+          <button class="btn-track-action" onclick="resetFilter()">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="horizontal-frise">
+        <div class="timeline-node selected" data-event="ev-1" onclick="toggleNode(this)">
+          <div class="node-icon">🦴</div>
+          <div class="node-date">-7 Ma &rarr; -6 Ma</div>
+          <div class="node-label">Toumaï</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-2" onclick="toggleNode(this)">
+          <div class="node-icon">👣</div>
+          <div class="node-date">~ -3 Ma</div>
+          <div class="node-label">Lucy</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-3" onclick="toggleNode(this)">
+          <div class="node-icon">🪓</div>
+          <div class="node-date">~ -2,5 Ma / 2 Ma</div>
+          <div class="node-label">Paléolithique (Habilis, Erectus, Sapiens)</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-4" onclick="toggleNode(this)">
+          <div class="node-icon">🔥</div>
+          <div class="node-date">~ -600 000</div>
+          <div class="node-label">Maîtrise du feu</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-5" onclick="toggleNode(this)">
+          <div class="node-icon">⛰️</div>
+          <div class="node-date">~ -450 000</div>
+          <div class="node-label">Homme de Tautavel</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-6" onclick="toggleNode(this)">
+          <div class="node-icon">🎨</div>
+          <div class="node-date">-19 000 à -15 000</div>
+          <div class="node-label">Grotte de Lascaux</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-7" onclick="toggleNode(this)">
+          <div class="node-icon">🌾</div>
+          <div class="node-date">-8 000 à -3500</div>
+          <div class="node-label">Révolution Néolithique</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-8" onclick="toggleNode(this)">
+          <div class="node-icon">📜</div>
+          <div class="node-date">-3500</div>
+          <div class="node-label">Première écriture (Mésopotamie)</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-9" onclick="toggleNode(this)">
+          <div class="node-icon">🔤</div>
+          <div class="node-date">~ -1200</div>
+          <div class="node-label">Invention alphabet (22 signes)</div>
+        </div>
+
+        <div class="timeline-node selected" data-event="ev-10" onclick="toggleNode(this)">
+          <div class="node-icon">📄</div>
+          <div class="node-date">-200</div>
+          <div class="node-label">Invention papier (Chine)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Two-Column Grid -->
+    <div class="main-grid">
+      <div class="grid-left">
+        <div class="section-box">
+          <div class="sec-head">
+            <span>📍 REPÈRES CHRONOLOGIQUES FONDAMENTAUX</span>
+            <span class="count-badge" style="font-size: 11px; font-weight: normal; opacity: 0.9;">10 événements</span>
+          </div>
+          <div class="sec-body">
+            <table class="table-events">
+              <tr class="event-row" data-event="ev-1">
+                <td class="event-date-cell"><span class="date-badge">-7 Ma à -6 Ma</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Touma%C3%AF" target="_blank">Toumaï</a></strong> (<em>Sahelanthropus tchadensis</em>)</td>
+              </tr>
+              <tr class="event-row" data-event="ev-2">
+                <td class="event-date-cell"><span class="date-badge">~ -3 Ma</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Lucy_(australopith%C3%A8que)" target="_blank">Lucy</a></strong> (<em><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Australopithecus_afarensis" target="_blank">Australopithecus afarensis</a></em>, découverte en <a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89thiopie" target="_blank">Éthiopie</a>)</td>
+              </tr>
+              <tr class="event-row" data-event="ev-3">
+                <td class="event-date-cell"><span class="date-badge">~ -2,5 Ma / 2 Ma</span></td>
+                <td>
+                  <strong>Début du <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Pal%C3%A9olithique" target="_blank">Paléolithique</a></strong> (premiers <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Galet_am%C3%A9nag%C3%A9" target="_blank">galets taillés</a> & <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Biface" target="_blank">bifaces</a>)
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Homo_habilis" target="_blank"><em>Homo habilis</em></a></strong> (« l'homme habile ») : Environ -2,5 à -1,6 million d'années (Afrique). Son cerveau est plus développé que celui de Lucy.</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Homo_erectus" target="_blank"><em>Homo erectus</em></a></strong> (« l'homme debout ») : Environ -1,9 million à -150 000 ans (Afrique, Asie, Europe). Le grand voyageur et le maître du feu.</div>
+                  <div class="sub-desc">&bull; <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Homo_sapiens" target="_blank"><em>Homo sapiens</em></a></strong> (« l'homme qui sait / l'homme sage ») : De -300 000 ans à aujourd'hui (notre espèce). Langage et pensée abstraite : capacités d'organisation sociale et de communication très avancées.</div>
+                </td>
+              </tr>
+              <tr class="event-row" data-event="ev-4">
+                <td class="event-date-cell"><span class="date-badge">~ -600 000</span></td>
+                <td>
+                  <strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Domestication_du_feu" target="_blank">Maîtrise du feu</a></strong> (~ -600 000 / -400 000 ans) par <em><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Homo_erectus" target="_blank">Homo erectus</a></em>.
+                  <div class="sub-desc">&bull; <strong>Cuisson des aliments</strong> : Digestion facilitée, apport accru en calories/protéines et essor du cerveau.</div>
+                  <div class="sub-desc">&bull; <strong>Chaleur & Protection</strong> : Défense contre les prédateurs et survie dans les climats froids d'Europe et d'Asie.</div>
+                  <div class="sub-desc">&bull; <strong>Lien social & Langage</strong> : Regroupement nocturne autour des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Foyer_(arch%C3%A9ologie)" target="_blank">foyers aménagés</a> (ex. <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Terra_Amata_(site_arch%C3%A9ologique)" target="_blank">Terra Amata</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Menez-Dregan" target="_blank">Ménez-Dregan</a>) favorisant l'émergence du langage.</div>
+                </td>
+              </tr>
+              <tr class="event-row" data-event="ev-5">
+                <td class="event-date-cell"><span class="date-badge">~ -450 000</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Homme_de_Tautavel" target="_blank">Homme de Tautavel</a></strong> (<em>Homo erectus</em>) sur la commune de <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Tautavel" target="_blank">Tautavel</a>, le nord-est du département des <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Pyr%C3%A9n%C3%A9es-Orientales" target="_blank">Pyrénées-Orientales</a>. L’Homme de Tautavel ne maîtrisait pas encore le feu.</td>
+              </tr>
+              <tr class="event-row" data-event="ev-6">
+                <td class="event-date-cell"><span class="date-badge">-19 000 à -15 000</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Grotte_de_Lascaux" target="_blank">Grotte de Lascaux</a></strong> (le département français de la <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Dordogne_(d%C3%A9partement)" target="_blank">Dordogne</a> en région <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Nouvelle-Aquitaine" target="_blank">Nouvelle-Aquitaine</a>).</td>
+              </tr>
+              <tr class="event-row" data-event="ev-7">
+                <td class="event-date-cell"><span class="date-badge">-8 000 à -3500</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/R%C3%A9volution_n%C3%A9olithique" target="_blank">Révolution Néolithique</a></strong> : Début de l'<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Agriculture" target="_blank">agriculture</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/%C3%89levage" target="_blank">élevage</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Poterie" target="_blank">poterie</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/S%C3%A9dentarisation" target="_blank">sédentarisation</a>, <a class="wiki-link" href="https://fr.wikipedia.org/wiki/M%C3%A9galithe" target="_blank">mégalithes</a>.</td>
+              </tr>
+              <tr class="event-row" data-event="ev-8">
+                <td class="event-date-cell"><span class="date-badge">-3500</span></td>
+                <td><strong>La <a class="wiki-link" href="https://fr.wikipedia.org/wiki/D%C3%A9buts_de_l%27%C3%A9criture_en_M%C3%A9sopotamie" target="_blank">première écriture</a></strong> est inventée à la fin de la Préhistoire, en <a class="wiki-link" href="https://fr.wikipedia.org/wiki/M%C3%A9sopotamie" target="_blank">Mésopotamie</a> ; elle marque la fin de la Préhistoire.</td>
+              </tr>
+              <tr class="event-row" data-event="ev-9">
+                <td class="event-date-cell"><span class="date-badge">~ -1200</span></td>
+                <td><strong>L’<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Histoire_de_l%27alphabet" target="_blank">alphabet</a> a été inventé</strong> (22 signes) : d’abord l’<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Alphabet_ph%C3%A9nicien" target="_blank">alphabet phénicien</a>, puis l’<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Alphabet_grec" target="_blank">alphabet grec</a>, puis l’<a class="wiki-link" href="https://fr.wikipedia.org/wiki/Alphabet_latin" target="_blank">alphabet romain</a>.</td>
+              </tr>
+              <tr class="event-row" data-event="ev-10">
+                <td class="event-date-cell"><span class="date-badge">-200</span></td>
+                <td><strong><a class="wiki-link" href="https://fr.wikipedia.org/wiki/Histoire_du_papier" target="_blank">Invention du papier</a></strong> en <a class="wiki-link" href="https://fr.wikipedia.org/wiki/Chine" target="_blank">Chine</a>.</td>
+              </tr>
+            </table>
+            <div class="empty-state-msg">Aucun repère sélectionné sur la frise ci-dessus.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-right">
+        <div class="notes-box">
+          <div class="nb-title">✍️ NOTES & AJOUTS PERSONNELS (PRÉHISTOIRE)</div>
+          <div class="write-line"></div>
+          <div class="write-line"></div>
+          <div class="write-line"></div>
+          <div class="write-line"></div>
+          <div class="write-line"></div>
+          <div class="write-line"></div>
+        </div>
+        <div class="notes-box">
+          <div class="nb-title">🖼️ CROQUIS / SCHÉMAS (ÉDITABLE EN DIRECT)</div>
+          <div class="blank-canvas" contenteditable="true">Cliquez pour taper vos notes ou schématiser vos idées directement ici...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNode(nodeElement) {
+      if (nodeElement.classList.contains('selected')) {
+        nodeElement.classList.remove('selected');
+        nodeElement.classList.add('unselected');
+      } else {
+        nodeElement.classList.add('selected');
+        nodeElement.classList.remove('unselected');
+      }
+      updateTableVisibility();
+    }
+
+    function selectAll() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.add('selected');
+        n.classList.remove('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function resetFilter() {
+      const nodes = document.querySelectorAll('.timeline-node');
+      nodes.forEach(n => {
+        n.classList.remove('selected');
+        n.classList.add('unselected');
+      });
+      updateTableVisibility();
+    }
+
+    function updateTableVisibility() {
+      const selectedNodes = document.querySelectorAll('.timeline-node.selected');
+      const selectedEventKeys = Array.from(selectedNodes).map(n => n.getAttribute('data-event'));
+
+      const rows = document.querySelectorAll('.event-row');
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const eventKey = row.getAttribute('data-event');
+        if (selectedEventKeys.includes(eventKey)) {
+          row.classList.remove('hidden-row');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden-row');
+        }
+      });
+
+      const countBadge = document.querySelector('.count-badge');
+      if (countBadge) {
+        countBadge.textContent = visibleCount + ' sélectionné(s) / ' + rows.length;
+      }
+
+      const emptyMsg = document.querySelector('.empty-state-msg');
+      if (emptyMsg) {
+        emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+      }
+    }
+  </script>
+
+</body>
+</html>

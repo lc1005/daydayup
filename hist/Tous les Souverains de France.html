@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frise Chronologique Exhaustive : France & Plantagenêt</title>
+    <style>
+        :root {
+            --fr-blue: #1a365d;
+            --fr-gold: #c59b27;
+            --en-red: #8c1d1d;
+            --bg-gray: #f4f6f9;
+            --border-color: #cbd5e0;
+            --empty-bg: #edf2f7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-gray);
+            color: #2d3748;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--fr-blue);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .timeline-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .headers-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            margin-bottom: 20px;
+        }
+
+        .column-header {
+            text-align: center;
+            padding: 12px;
+            border-radius: 6px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .france-header { background-color: var(--fr-blue); }
+        .england-header { background-color: var(--en-red); }
+
+        .time-section {
+            border-top: 2px dashed #cbd5e0;
+            padding-top: 15px;
+            margin-top: 25px;
+        }
+
+        .time-section-title {
+            text-align: center;
+            background: #e2e8f0;
+            color: #4a5568;
+            font-weight: bold;
+            padding: 6px 16px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            width: fit-content;
+            margin: 0 auto 15px auto;
+            text-transform: uppercase;
+            border-left: 4px solid var(--fr-gold);
+        }
+
+        .row-align {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 10px;
+            align-items: stretch;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 18px;
+            border-left: 2px solid var(--border-color);
+        }
+
+        .france-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 12px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--fr-blue);
+        }
+
+        .england-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 12px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--en-red);
+        }
+
+        .empty-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 12px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #a0aec0;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            height: calc(100% - 20px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-empty {
+            background: var(--empty-bg);
+            border: 1px dashed #a0aec0;
+            color: #718096;
+            padding: 10px;
+            border-radius: 6px;
+            font-style: italic;
+            font-size: 0.85rem;
+            height: calc(100% - 20px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .monarch-name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #1a202c;
+        }
+
+        .relation {
+            font-size: 0.78rem;
+            color: #2b6cb0;
+            font-style: italic;
+            margin: 2px 0 4px 0;
+        }
+
+        .dates-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            font-size: 0.72rem;
+            color: #4a5568;
+            background: #f8fafc;
+            padding: 3px 5px;
+            border-radius: 4px;
+            border: 1px solid #edf2f7;
+            text-align: center;
+        }
+
+        .dates-grid span {
+            background: #fff;
+            padding: 1px 0;
+            border-radius: 2px;
+            border: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 900px) {
+            .headers-row, .row-align { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Frise Chronologique Exhaustive & Synchronisée</h1>
+    <div class="subtitle">Tous les Souverains de France (Mérovingiens à Bonaparte) & Dynastie des Plantagenêt en Angleterre</div>
+
+    <div class="timeline-wrapper">
+        
+        <div class="headers-row">
+            <div class="column-header france-header">ROIS ET EMPEREURS DE FRANCE (INTEGRAL)</div>
+            <div class="column-header england-header">DYNASTIE DES PLANTAGENÊT (ANGLETERRE)</div>
+        </div>
+
+        <!-- SECTION 1: MÉROVINGIENS (481 - 751) -->
+        <div class="time-section">
+            <div class="time-section-title">1. Dynastie des Mérovingiens (481 – 751)</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clovis Ier</div><div class="relation">Lien : Fondateur (Fils de Childéric Ier)</div></div><div class="dates-grid"><span>N: ~466</span><span>A: 481</span><span>S: 496</span><span>D: 511</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>481 – 1066 :</b> Époque Anglo-Saxonne en Angleterre.<br><i>Aucune dynastie Plantagenêt.</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Childebert Ier (Paris)</div><div class="relation">Lien : Fils de Clovis Ier</div></div><div class="dates-grid"><span>N: ~497</span><span>A: 511</span><span>S: X</span><span>D: 558</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Royaumes de l'Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clotaire Ier</div><div class="relation">Lien : Frère de Childebert Ier</div></div><div class="dates-grid"><span>N: ~497</span><span>A: 558</span><span>S: X</span><span>D: 561</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charibert Ier (Paris)</div><div class="relation">Lien : Fils de Clotaire Ier</div></div><div class="dates-grid"><span>N: ~520</span><span>A: 561</span><span>S: X</span><span>D: 567</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Chilpéric Ier (Neustrie)</div><div class="relation">Lien : Frère de Charibert Ier</div></div><div class="dates-grid"><span>N: ~539</span><span>A: 567</span><span>S: X</span><span>D: 584</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clotaire II</div><div class="relation">Lien : Fils de Chilpéric Ier</div></div><div class="dates-grid"><span>N: 584</span><span>A: 584</span><span>S: X</span><span>D: 629</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Dagobert Ier</div><div class="relation">Lien : Fils de Clotaire II</div></div><div class="dates-grid"><span>N: ~603</span><span>A: 629</span><span>S: X</span><span>D: 639</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clovis II</div><div class="relation">Lien : Fils de Dagobert Ier</div></div><div class="dates-grid"><span>N: 635</span><span>A: 639</span><span>S: X</span><span>D: 657</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clotaire III</div><div class="relation">Lien : Fils de Clovis II</div></div><div class="dates-grid"><span>N: 652</span><span>A: 657</span><span>S: X</span><span>D: 673</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Childéric II</div><div class="relation">Lien : Frère de Clotaire III</div></div><div class="dates-grid"><span>N: 653</span><span>A: 673</span><span>S: X</span><span>D: 675</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Thierry III</div><div class="relation">Lien : Frère de Childéric II</div></div><div class="dates-grid"><span>N: 654</span><span>A: 675</span><span>S: X</span><span>D: 691</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Clovis IV</div><div class="relation">Lien : Fils de Thierry III</div></div><div class="dates-grid"><span>N: 682</span><span>A: 691</span><span>S: X</span><span>D: 695</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Childebert III</div><div class="relation">Lien : Frère de Clovis IV</div></div><div class="dates-grid"><span>N: 683</span><span>A: 695</span><span>S: X</span><span>D: 711</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Dagobert III</div><div class="relation">Lien : Fils de Childebert III</div></div><div class="dates-grid"><span>N: 699</span><span>A: 711</span><span>S: X</span><span>D: 715</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Chilpéric II</div><div class="relation">Lien : Fils de Childéric II</div></div><div class="dates-grid"><span>N: ~670</span><span>A: 715</span><span>S: X</span><span>D: 721</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Thierry IV</div><div class="relation">Lien : Fils de Dagobert III</div></div><div class="dates-grid"><span>N: 713</span><span>A: 721</span><span>S: X</span><span>D: 737</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Childéric III</div><div class="relation">Lien : Dernier Mérovingien (Cousin de Thierry IV)</div></div><div class="dates-grid"><span>N: ~714</span><span>A: 743</span><span>S: X</span><span>D: 755</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: CAROLINGIENS (751 - 987) -->
+        <div class="time-section">
+            <div class="time-section-title">2. Dynastie des Carolingiens (751 – 987)</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Pépin le Bref</div><div class="relation">Lien : Élu (Fils de Charles Martel)</div></div><div class="dates-grid"><span>N: 714</span><span>A: 751</span><span>S: 754</span><span>D: 768</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Heptarchie anglo-saxonne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charlemagne</div><div class="relation">Lien : Fils de Pépin le Bref</div></div><div class="dates-grid"><span>N: 742</span><span>A: 768</span><span>S: 800</span><span>D: 814</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Royaume de Wessex / Invasions Vikings</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis Ier le Pieux</div><div class="relation">Lien : Fils de Charlemagne</div></div><div class="dates-grid"><span>N: 778</span><span>A: 814</span><span>S: 816</span><span>D: 840</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Royaume de Wessex</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles II le Chauve</div><div class="relation">Lien : Fils de Louis Ier</div></div><div class="dates-grid"><span>N: 823</span><span>A: 843</span><span>S: 848</span><span>D: 877</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Alfred le Grand (Wessex)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis II le Bègue</div><div class="relation">Lien : Fils de Charles II</div></div><div class="dates-grid"><span>N: 846</span><span>A: 877</span><span>S: 877</span><span>D: 879</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Alfred le Grand (Wessex)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis III & Carloman II</div><div class="relation">Lien : Fils de Louis II</div></div><div class="dates-grid"><span>N: 863/866</span><span>A: 879</span><span>S: 880</span><span>D: 882/884</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Alfred le Grand (Wessex)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles III le Gros</div><div class="relation">Lien : Cousin (Petit-fils de Louis le Pieux)</div></div><div class="dates-grid"><span>N: 839</span><span>A: 885</span><span>S: 881</span><span>D: 888</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Alfred le Grand (Wessex)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Eudes (Robertien)</div><div class="relation">Lien : Élu (Non-carolingien, fils de Robert le Fort)</div></div><div class="dates-grid"><span>N: ~852</span><span>A: 888</span><span>S: 888</span><span>D: 898</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Rois Anglo-Saxons</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles III le Simple</div><div class="relation">Lien : Fils posthume de Louis II</div></div><div class="dates-grid"><span>N: 879</span><span>A: 898</span><span>S: 893</span><span>D: 929</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Édouard l'Ancien / Æthelstan</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Robert Ier (Robertien)</div><div class="relation">Lien : Frère du roi Eudes</div></div><div class="dates-grid"><span>N: 866</span><span>A: 922</span><span>S: 922</span><span>D: 923</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Æthelstan (Premier roi d'Angleterre)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Raoul (Duc de Bourgogne)</div><div class="relation">Lien : Gendre de Robert Ier</div></div><div class="dates-grid"><span>N: ~890</span><span>A: 923</span><span>S: 923</span><span>D: 936</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Æthelstan</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis IV d'Outremer</div><div class="relation">Lien : Fils de Charles III le Simple</div></div><div class="dates-grid"><span>N: 920</span><span>A: 936</span><span>S: 936</span><span>D: 954</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Edmond Ier / Edred</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Lothaire</div><div class="relation">Lien : Fils de Louis IV</div></div><div class="dates-grid"><span>N: 941</span><span>A: 954</span><span>S: 954</span><span>D: 986</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Edgar le Paisible / Édouard le Martyr</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis V le Fainéant</div><div class="relation">Lien : Fils de Lothaire (Dernier Carolingien)</div></div><div class="dates-grid"><span>N: ~967</span><span>A: 986</span><span>S: 979</span><span>D: 987</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Æthelred le Malvisé</i></div></div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: CAPÉTIENS DIRECTS (987 - 1328) -->
+        <div class="time-section">
+            <div class="time-section-title">3. Capétiens Directs (987 – 1328)</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Hugues Capet</div><div class="relation">Lien : Élu (Petit-fils de Robert Ier)</div></div><div class="dates-grid"><span>N: 941</span><span>A: 987</span><span>S: 987</span><span>D: 996</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Æthelred le Malvisé</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Robert II le Pieux</div><div class="relation">Lien : Fils d'Hugues Capet</div></div><div class="dates-grid"><span>N: 972</span><span>A: 996</span><span>S: 987</span><span>D: 1031</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Knut le Grand (Dynastie danoise)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Henri Ier</div><div class="relation">Lien : Fils de Robert II</div></div><div class="dates-grid"><span>N: 1008</span><span>A: 1031</span><span>S: 1027</span><span>D: 1060</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Édouard le Confesseur</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe Ier</div><div class="relation">Lien : Fils de Henri Ier</div></div><div class="dates-grid"><span>N: 1052</span><span>A: 1060</span><span>S: 1059</span><span>D: 1108</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>1066 – 1154 :</b> Dynastie Normande (Guillaume Ier, Henri Ier, Étienne)</div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis VI le Gros</div><div class="relation">Lien : Fils de Philippe Ier</div></div><div class="dates-grid"><span>N: 1081</span><span>A: 1108</span><span>S: 1108</span><span>D: 1137</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Henri Ier / Étienne de Blois (Dynastie Normande)</i></div></div>
+            </div>
+
+            <!-- APPARITION DES PLANTAGENET EN PARALLÈLE -->
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis VII le Jeune</div><div class="relation">Lien : Fils de Louis VI</div></div><div class="dates-grid"><span>N: 1120</span><span>A: 1137</span><span>S: 1131</span><span>D: 1180</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Henri II (Plantagenêt)</div><div class="relation">Lien : Fondateur (Fils de Geoffroy Plantagenêt & Mathilde)</div></div><div class="dates-grid"><span>N: 1133</span><span>A: 1154</span><span>S: 1154</span><span>D: 1189</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe II Auguste</div><div class="relation">Lien : Fils de Louis VII</div></div><div class="dates-grid"><span>N: 1165</span><span>A: 1180</span><span>S: 1179</span><span>D: 1223</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Richard Ier Cœur de Lion</div><div class="relation">Lien : Fils d'Henri II</div></div><div class="dates-grid"><span>N: 1157</span><span>A: 1189</span><span>S: 1189</span><span>D: 1199</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis VIII le Lion</div><div class="relation">Lien : Fils de Philippe II</div></div><div class="dates-grid"><span>N: 1187</span><span>A: 1223</span><span>S: 1223</span><span>D: 1226</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Jean sans Terre</div><div class="relation">Lien : Frère de Richard Ier</div></div><div class="dates-grid"><span>N: 1166</span><span>A: 1199</span><span>S: 1199</span><span>D: 1216</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis IX (Saint Louis)</div><div class="relation">Lien : Fils de Louis VIII</div></div><div class="dates-grid"><span>N: 1214</span><span>A: 1226</span><span>S: 1226</span><span>D: 1270</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Henri III</div><div class="relation">Lien : Fils de Jean sans Terre</div></div><div class="dates-grid"><span>N: 1207</span><span>A: 1216</span><span>S: 1216</span><span>D: 1272</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe III le Hardi</div><div class="relation">Lien : Fils de Louis IX</div></div><div class="dates-grid"><span>N: 1245</span><span>A: 1270</span><span>S: 1271</span><span>D: 1285</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard Ier Longshanks</div><div class="relation">Lien : Fils d'Henri III</div></div><div class="dates-grid"><span>N: 1239</span><span>A: 1272</span><span>S: 1274</span><span>D: 1307</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe IV le Bel</div><div class="relation">Lien : Fils de Philippe III</div></div><div class="dates-grid"><span>N: 1268</span><span>A: 1285</span><span>S: 1286</span><span>D: 1314</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard II</div><div class="relation">Lien : Fils d'Édouard Ier</div></div><div class="dates-grid"><span>N: 1284</span><span>A: 1307</span><span>S: 1308</span><span>D: 1327</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis X le Hutin</div><div class="relation">Lien : Fils de Philippe IV</div></div><div class="dates-grid"><span>N: 1289</span><span>A: 1314</span><span>S: 1315</span><span>D: 1316</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard II (suite)</div><div class="relation">Lien : Règne en Angleterre</div></div><div class="dates-grid"><span>N: 1284</span><span>A: 1307</span><span>S: 1308</span><span>D: 1327</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Jean Ier le Posthume</div><div class="relation">Lien : Fils posthume de Louis X (5 jours)</div></div><div class="dates-grid"><span>N: 1316</span><span>A: 1316</span><span>S: X</span><span>D: 1316</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard II (suite)</div><div class="relation">Lien : Règne en Angleterre</div></div><div class="dates-grid"><span>N: 1284</span><span>A: 1307</span><span>S: 1308</span><span>D: 1327</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe V le Long</div><div class="relation">Lien : Frère de Louis X (Oncle de Jean Ier)</div></div><div class="dates-grid"><span>N: 1293</span><span>A: 1316</span><span>S: 1317</span><span>D: 1322</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard II (suite)</div><div class="relation">Lien : Règne en Angleterre</div></div><div class="dates-grid"><span>N: 1284</span><span>A: 1307</span><span>S: 1308</span><span>D: 1327</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles IV le Bel</div><div class="relation">Lien : Frère de Philippe V (Dernier Capétien direct)</div></div><div class="dates-grid"><span>N: 1294</span><span>A: 1322</span><span>S: 1322</span><span>D: 1328</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard III (Plantagenêt)</div><div class="relation">Lien : Fils d'Édouard II</div></div><div class="dates-grid"><span>N: 1312</span><span>A: 1327</span><span>S: 1327</span><span>D: 1377</span></div></div></div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: MAISON DE VALOIS (1328 - 1589) -->
+        <div class="time-section">
+            <div class="time-section-title">4. Maison de Valois (1328 – 1589)</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Philippe VI de Valois</div><div class="relation">Lien : Cousin germain de Charles IV</div></div><div class="dates-grid"><span>N: 1293</span><span>A: 1328</span><span>S: 1328</span><span>D: 1350</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard III (Prétendant couronne FR)</div><div class="relation">Lien : Neveu de Charles IV par sa mère Isabelle</div></div><div class="dates-grid"><span>N: 1312</span><span>A: 1327</span><span>S: 1327</span><span>D: 1377</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Jean II le Bon</div><div class="relation">Lien : Fils de Philippe VI</div></div><div class="dates-grid"><span>N: 1319</span><span>A: 1350</span><span>S: 1350</span><span>D: 1364</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard III (suite)</div><div class="relation">Lien : Début de la guerre de Cent Ans</div></div><div class="dates-grid"><span>N: 1312</span><span>A: 1327</span><span>S: 1327</span><span>D: 1377</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles V le Sage</div><div class="relation">Lien : Fils de Jean II</div></div><div class="dates-grid"><span>N: 1338</span><span>A: 1364</span><span>S: 1364</span><span>D: 1380</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Richard II (Plantagenêt - Branche directe)</div><div class="relation">Lien : Petit-fils d'Édouard III</div></div><div class="dates-grid"><span>N: 1367</span><span>A: 1377</span><span>S: 1377</span><span>D: 1400</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles VI le Fol</div><div class="relation">Lien : Fils de Charles V</div></div><div class="dates-grid"><span>N: 1368</span><span>A: 1380</span><span>S: 1380</span><span>D: 1422</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Henri IV (Plantagenêt - Lancastre)</div><div class="relation">Lien : Cousin de Richard II</div></div><div class="dates-grid"><span>N: 1367</span><span>A: 1399</span><span>S: 1399</span><span>D: 1413</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles VI (suite)</div><div class="relation">Lien : Règne en France</div></div><div class="dates-grid"><span>N: 1368</span><span>A: 1380</span><span>S: 1380</span><span>D: 1422</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Henri V (Lancastre)</div><div class="relation">Lien : Fils d'Henri IV (Vainqueur d'Azincourt)</div></div><div class="dates-grid"><span>N: 1386</span><span>A: 1413</span><span>S: 1413</span><span>D: 1422</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles VII le Victorieux</div><div class="relation">Lien : Fils de Charles VI</div></div><div class="dates-grid"><span>N: 1403</span><span>A: 1422</span><span>S: 1429</span><span>D: 1461</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Henri VI (Lancastre)</div><div class="relation">Lien : Fils d'Henri V</div></div><div class="dates-grid"><span>N: 1421</span><span>A: 1422</span><span>S: 1429</span><span>D: 1471</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XI le Prudent</div><div class="relation">Lien : Fils de Charles VII</div></div><div class="dates-grid"><span>N: 1423</span><span>A: 1461</span><span>S: 1461</span><span>D: 1483</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard IV (Plantagenêt - York)</div><div class="relation">Lien : Arrière-arrière-petit-fils d'Édouard III</div></div><div class="dates-grid"><span>N: 1442</span><span>A: 1461</span><span>S: 1461</span><span>D: 1483</span></div></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles VIII l'Affable</div><div class="relation">Lien : Fils de Louis XI</div></div><div class="dates-grid"><span>N: 1470</span><span>A: 1483</span><span>S: 1484</span><span>D: 1498</span></div></div></div>
+                <div class="timeline-item england-item"><div class="card"><div><div class="monarch-name">Édouard V puis Richard III</div><div class="relation">Lien : Fils et Frère d'Édouard IV (Fin Plantagenêt 1485)</div></div><div class="dates-grid"><span>N: 1452</span><span>A: 1483</span><span>S: 1483</span><span>D: 1485</span></div></div></div>
+            </div>
+
+            <!-- SUITE VALOIS APRES PLANTAGENET -->
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XII (Valois-Orléans)</div><div class="relation">Lien : Cousin issu de germain de Charles VIII</div></div><div class="dates-grid"><span>N: 1462</span><span>A: 1498</span><span>S: 1498</span><span>D: 1515</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>1485 – 1603 :</b> Maison Tudor (Henri VII, Henri VIII)</div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">François Ier (Valois-Angoulême)</div><div class="relation">Lien : Cousin et gendre de Louis XII</div></div><div class="dates-grid"><span>N: 1494</span><span>A: 1515</span><span>S: 1515</span><span>D: 1547</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Henri VIII (Maison Tudor)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Henri II</div><div class="relation">Lien : Fils de François Ier</div></div><div class="dates-grid"><span>N: 1519</span><span>A: 1547</span><span>S: 1547</span><span>D: 1559</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Édouard VI / Marie Ière (Tudor)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">François II</div><div class="relation">Lien : Fils d'Henri II (Époux de Marie Stuart)</div></div><div class="dates-grid"><span>N: 1544</span><span>A: 1559</span><span>S: 1559</span><span>D: 1560</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Élisabeth Ière (Maison Tudor)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles IX</div><div class="relation">Lien : Frère de François II</div></div><div class="dates-grid"><span>N: 1550</span><span>A: 1560</span><span>S: 1561</span><span>D: 1574</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Élisabeth Ière (Maison Tudor)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Henri III</div><div class="relation">Lien : Frère de Charles IX (Dernier Valois)</div></div><div class="dates-grid"><span>N: 1551</span><span>A: 1574</span><span>S: 1575</span><span>D: 1589</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Élisabeth Ière (Maison Tudor)</i></div></div>
+            </div>
+        </div>
+
+        <!-- SECTION 5: MAISON DE BOURBON (1589 - 1792) -->
+        <div class="time-section">
+            <div class="time-section-title">5. Maison de Bourbon (1589 – 1792)</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Henri IV le Grand</div><div class="relation">Lien : Cousin éloigné (Descendant direct de Saint Louis)</div></div><div class="dates-grid"><span>N: 1553</span><span>A: 1589</span><span>S: 1594</span><span>D: 1610</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>1603 :</b> Fin des Tudor / Début Maison Stuart (Jacques Ier)</div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XIII le Juste</div><div class="relation">Lien : Fils d'Henri IV</div></div><div class="dates-grid"><span>N: 1601</span><span>A: 1610</span><span>S: 1610</span><span>D: 1643</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Charles Ier (Maison Stuart)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XIV le Roi-Soleil</div><div class="relation">Lien : Fils de Louis XIII</div></div><div class="dates-grid"><span>N: 1638</span><span>A: 1643</span><span>S: 1654</span><span>D: 1715</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Charles II / Jacques II / Guillaume III / Anne</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XV le Bien-Aimé</div><div class="relation">Lien : Arrière-petit-fils de Louis XIV</div></div><div class="dates-grid"><span>N: 1710</span><span>A: 1715</span><span>S: 1722</span><span>D: 1774</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>1714 – 1901 :</b> Maison d'Hanovre (George Ier, II, III)</div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XVI</div><div class="relation">Lien : Petit-fils de Louis XV (Déposé puis exécuté)</div></div><div class="dates-grid"><span>N: 1754</span><span>A: 1774</span><span>S: 1775</span><span>D: 1793</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>George III (Maison d'Hanovre)</i></div></div>
+            </div>
+        </div>
+
+        <!-- SECTION 6: XIXe SIÈCLE : BONAPARTE & RESTAURATIONS (1804 - 1873) -->
+        <div class="time-section">
+            <div class="time-section-title">6. XIXe Siècle : Maison Bonaparte, Restauration & Monarchie de Juillet</div>
+
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Napoléon Ier (Maison Bonaparte)</div><div class="relation">Lien : Fondateur du Premier Empire</div></div><div class="dates-grid"><span>N: 1769</span><span>A: 1804</span><span>S: 1804</span><span>D: 1821</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>George III (Royaume-Uni)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis XVIII (Bourbon)</div><div class="relation">Lien : Frère de Louis XVI (Restauration)</div></div><div class="dates-grid"><span>N: 1755</span><span>A: 1814</span><span>S: X</span><span>D: 1824</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>George IV (Maison d'Hanovre)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Charles X (Bourbon)</div><div class="relation">Lien : Frère de Louis XVIII (Abdictation 1830)</div></div><div class="dates-grid"><span>N: 1757</span><span>A: 1824</span><span>S: 1825</span><span>D: 1836</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Guillaume IV (Maison d'Hanovre)</i></div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Louis-Philippe Ier (Orléans)</div><div class="relation">Lien : Cousin éloigné (Roi des Français)</div></div><div class="dates-grid"><span>N: 1773</span><span>A: 1830</span><span>S: X</span><span>D: 1850</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><b>1837 – 1901 :</b> Règne de la Reine Victoria</div></div>
+            </div>
+            <div class="row-align">
+                <div class="timeline-item france-item"><div class="card"><div><div class="monarch-name">Napoléon III (Maison Bonaparte)</div><div class="relation">Lien : Neveu de Napoléon Ier (Second Empire)</div></div><div class="dates-grid"><span>N: 1808</span><span>A: 1852</span><span>S: X</span><span>D: 1873</span></div></div></div>
+                <div class="timeline-item empty-item"><div class="card-empty"><i>Reine Victoria (Royaume-Uni)</i></div></div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
