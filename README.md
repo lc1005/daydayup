@@ -1,24 +1,32 @@
 # Daydayup
 
-Collection de frises chronologiques interactives consacrées à l'histoire, avec une page d'accueil qui centralise les différentes ressources.
+DayDayUp est une boîte à outils d'apprentissage qui centralise les frises historiques et les ressources de révision.
 
 ## Contenu
 
-La page d'accueil est [index.html](index.html). Elle donne accès aux frises suivantes :
+La page d'accueil est [index.html](index.html). Elle donne accès aux frises suivantes et aux outils de révision :
 
-- [La Préhistoire](hist/Frise_Prehistoire_Complete_Wiki.html) : frise chronologique enrichie de la Préhistoire.
-- [Le Moyen Âge](hist/Frise_Moyen_Age_Interactive_Wiki.html) : frise chronologique interactive du Moyen Âge.
-- [Les Temps modernes](hist/Frise_Temps_Modernes_Interactive_Wiki.html) : frise chronologique interactive des Temps modernes.
-- [Les souverains de France](hist/Tous%20les%20Souverains%20de%20France.html) : chronologie exhaustive et synchronisée de la France et des Plantagenêt.
-- [Le carnet des erreurs](erno/error_notes.html) : révision des erreurs par catégorie, avec synchronisation Supabase.
+- [La Préhistoire](src/hist/Frise_Prehistoire_Complete_Wiki.html) : frise chronologique enrichie de la Préhistoire.
+- [Le Moyen Âge](src/hist/Frise_Moyen_Age_Interactive_Wiki.html) : frise chronologique interactive du Moyen Âge.
+- [Les Temps modernes](src/hist/Frise_Temps_Modernes_Interactive_Wiki.html) : frise chronologique interactive des Temps modernes.
+- [Les souverains de France](src/hist/Tous%20les%20Souverains%20de%20France.html) : chronologie exhaustive et synchronisée de la France et des Plantagenêt.
+- [Le carnet des erreurs](src/revi/error_notes.html) : révision des erreurs par catégorie, avec synchronisation Supabase.
+- [La révision du jour](src/revi/today_review.html) : cartes dues, filtrables par type de contenu.
+- [La liste des éléments à revoir](src/revi/list_review.html) : recherche, filtres et détails des cartes dues.
+- [L'importeur de vocabulaire français](src/revi/upload_vocab_fr.html) : import de fichiers texte vers `vocab_fr`.
 
 ## Structure
 
 ```text
 .
 ├── index.html
-├── erno/
-│   └── error_notes.html
+├── src/
+│   ├── hist/
+│   └── revi/
+│   ├── error_notes.html
+│   ├── list_review.html
+│   ├── today_review.html
+│   └── upload_vocab_fr.html
 ├── README.md
 └── hist/
 	├── Frise_Moyen_Age_Interactive_Wiki.html
@@ -53,6 +61,11 @@ Le carnet utilise la table publique `mistakes` du projet `nhvgefuwsafsqcnojkoh`.
 `erno/error_notes.html`, remplacez `VOTRE_ANON_KEY_SUPABASE` par l'anon key publique
 du projet (Project Settings > API). N'exposez jamais une clé `service_role` dans ce
 fichier statique.
+
+Les champs d'énoncé et de réponse utilisent Quill : le texte mis en forme, les listes,
+liens, images et emojis sont enregistrés en HTML dans les colonnes `question` et
+`answer` existantes. Aucun changement de schéma n'est nécessaire. Les étiquettes sont
+séparées par des espaces, par exemple `contrôle conjugaison passé`.
 
 Créez ensuite la table dans l'éditeur SQL Supabase :
 

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vocab Importer & Review Prep</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-10">
+
+  <div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <header class="mb-8">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <a href="../../index.html" class="text-sm font-medium text-slate-600 hover:text-indigo-600">← Accueil</a>
+        <a href="today_review.html" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">Révision du jour →</a>
+      </div>
+      <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Vocab File Parser & Supabase Importer</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Upload your structured text file to parse words, explanations, and examples automatically into <code class="bg-slate-200 text-slate-800 px-1 py-0.5 rounded">vocab_fr</code>.
+      </p>
+    </header>
+
+    <!-- Upload Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-8 space-y-4">
+      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition cursor-pointer" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" accept=".txt,.md" class="hidden" onchange="handleFile(event)" />
+        <div class="text-3xl mb-2">📄</div>
+        <p class="font-semibold text-slate-700">Click to upload or drag your vocabulary file here</p>
+        <p class="text-xs text-slate-400 mt-1">Accepts UTF-8 text files (.txt, .md)</p>
+      </div>
+
+      <div id="fileInfo" class="hidden flex items-center justify-between bg-slate-50 border border-slate-200 p-3 rounded-lg text-sm">
+        <span id="fileName" class="font-medium text-slate-700"></span>
+        <button onclick="parseContent()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-2 rounded-lg font-medium shadow">
+          Parse Text
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats & Actions Toolbar -->
+    <div id="actionToolbar" class="hidden flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 mb-6 shadow-sm">
+      <div class="flex items-center gap-2">
+        <span id="badgeCount" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">0 entries detected</span>
+        <span class="text-xs text-slate-400">Ready to sync with Supabase</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="downloadSQL()" class="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm font-medium">
+          Download SQL
+        </button>
+        <button id="importBtn" onclick="uploadToSupabase()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow">
+          Insert to Supabase
+        </button>
+      </div>
+    </div>
+
+    <!-- Preview Table -->
+    <div id="previewSection" class="hidden">
+      <h2 class="text-lg font-bold text-slate-900 mb-3">Parsed Entries Preview</h2>
+      <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-xs uppercase tracking-wider">
+            <tr>
+              <th class="p-4 w-1/4">Term & Nature</th>
+              <th class="p-4 w-1/2">Definition & Explanations</th>
+              <th class="p-4 w-1/4">Examples</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Configuration (anon key is safe for public client use with RLS enabled)
+    const SUPABASE_URL = "https://nhvgefuwsafsqcnojkoh.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let rawText = "";
+    let parsedItems = [];
+
+    function handleFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      document.getElementById('fileName').innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      document.getElementById('fileInfo').classList.remove('hidden');
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        rawText = event.target.result;
+      };
+      reader.readAsText(file);
+    }
+
+    function parseContent() {
+      if (!rawText.trim()) return;
+
+      // Split chunks by markdown rule divider
+      const chunks = rawText.split(/_{5,}/);
+      parsedItems = [];
+
+      chunks.forEach((chunk) => {
+        const cleanChunk = chunk.trim();
+        if (!cleanChunk) return;
+
+        // Remove date headers like 30/08/2026 or 2026-08-30 from block start
+        const textWithoutDate = cleanChunk.replace(/^(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}[/-]\d{2}[/-]\d{2})\s*/, '').trim();
+        const lines = textWithoutDate.split('\n');
+
+        let termHeader = "";
+        let natureInfo = "";
+        let definitionLines = [];
+        let exampleLines = [];
+
+        let currentSection = "definition"; // or "example"
+
+        for (let line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+
+          // Capture main word heading
+          if (!termHeader && trimmed.startsWith('#')) {
+            termHeader = trimmed.replace(/^#+\s*/, '').trim();
+            continue;
+          } else if (!termHeader && lines.indexOf(line) === 0) {
+            termHeader = trimmed;
+            continue;
+          }
+
+          // Extract nature/part of speech if mentioned early
+          if (!natureInfo && /词性|nature|partie du discours/i.test(trimmed)) {
+            natureInfo = trimmed.replace(/.*?[：:]\s*/, '').trim();
+          }
+
+          // Detect transitions into Examples
+          if (/例句|exemple|exemples/i.test(trimmed) && trimmed.length < 35) {
+            currentSection = "example";
+            continue;
+          }
+
+          if (currentSection === "example") {
+            exampleLines.push(trimmed);
+          } else {
+            definitionLines.push(trimmed);
+          }
+        }
+
+        if (!termHeader) return;
+
+        // Compose the final properties
+        const natureFormatted = natureInfo ? ` (${natureInfo})` : '';
+        const finalTerm = `${termHeader}${natureFormatted}`;
+        const finalDefinition = definitionLines.join('\n');
+        const finalExample = exampleLines.join('\n');
+
+        parsedItems.push({
+          term: finalTerm,
+          category: 'vocab',
+          definition: finalDefinition || 'No definition detected',
+          example: finalExample || 'No examples provided',
+          stage: 0,
+          next_review_at: new Date().toISOString()
+        });
+      });
+
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const tbody = document.getElementById('previewBody');
+      tbody.innerHTML = parsedItems.map(item => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="p-4 font-semibold text-slate-900 align-top">${escapeHtml(item.term)}</td>
+          <td class="p-4 whitespace-pre-wrap text-slate-600 align-top">${escapeHtml(item.definition)}</td>
+          <td class="p-4 whitespace-pre-wrap text-slate-600 align-top">${escapeHtml(item.example)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('badgeCount').innerText = `${parsedItems.length} entries parsed`;
+      document.getElementById('actionToolbar').classList.remove('hidden');
+      document.getElementById('previewSection').classList.remove('hidden');
+    }
+
+    async function uploadToSupabase() {
+      if (!parsedItems.length) return;
+
+      const importBtn = document.getElementById('importBtn');
+      importBtn.disabled = true;
+      importBtn.innerText = "Syncing with Supabase...";
+
+      // Batch insert in slices of 50
+      const batchSize = 50;
+      let hasError = false;
+
+      for (let i = 0; i < parsedItems.length; i += batchSize) {
+        const batch = parsedItems.slice(i, i + batchSize);
+        const { error } = await db.from('vocab_fr').insert(batch);
+
+        if (error) {
+          alert(`Error on batch ${i / batchSize + 1}: ` + error.message);
+          hasError = true;
+          break;
+        }
+      }
+
+      importBtn.disabled = false;
+      importBtn.innerText = "Insert to Supabase";
+
+      if (!hasError) {
+        alert(`🎉 Success! ${parsedItems.length} terms inserted into vocab_fr.`);
+      }
+    }
+
+    function downloadSQL() {
+      if (!parsedItems.length) return;
+
+      const sqlStatements = parsedItems.map(item => {
+        const t = item.term.replace(/'/g, "''");
+        const d = item.definition.replace(/'/g, "''");
+        const e = item.example.replace(/'/g, "''");
+        return `  ('${t}', 'vocab', '${d}', '${e}', 0, now())`;
+      }).join(',\n');
+
+      const sqlText = `insert into vocab_fr (term, category, definition, example, stage, next_review_at)\nvalues\n${sqlStatements};`;
+
+      const blob = new Blob([sqlText], { type: 'text/sql' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vocab_fr_import_${Date.now()}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
