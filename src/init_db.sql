@@ -95,3 +95,54 @@ create or replace view all_reviews_due as
     next_review_at
   from vocab_fr
   where is_mastered = false and next_review_at <= now();
+
+
+
+  create table if not exists public.conjugations (
+  -- Primary Key & Timestamps
+  id bigint generated always as identity primary key,
+  created_at timestamp with time zone default now() not null,
+
+  -- Verb Metadata
+  verb text not null,                       -- Renamed from 'term' (e.g., 'aller', 'conduire')
+  mood text not null,                       -- Renamed from 'mode' (e.g., 'indicatif', 'subjonctif')
+  tense text not null,                      -- Renamed from 'temp' (e.g., 'présent', 'passé simple')
+  person text,                              -- e.g., '1s', '2s', '3p' (nullable for infinitif/participe)
+  conjugation text not null,                -- Corrected spelling (e.g., 'conduisons')
+  notes text,
+
+  -- Spaced Repetition (SRS) State
+  stage smallint default 0 not null,        -- Current review box/level (0 to N)
+  next_review_at timestamp with time zone default now() not null,
+  last_reviewed_at timestamp with time zone,
+  is_mastered boolean default false not null,
+
+  -- Optional SRS tracking metrics
+  ease_factor numeric(3, 2) default 2.50 not null,
+  interval_days integer default 0 not null
+);
+
+-- Performance Indexes
+
+create index idx_conjugations_lookup
+  on public.conjugations (verb, mood, tense);
+
+-- Read-only public access for the conjugation catalogue
+alter table public.conjugations enable row level security;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'conjugations'
+      and policyname = 'Allow public conjugation reads'
+  ) then
+    create policy "Allow public conjugation reads"
+      on public.conjugations
+      for select
+      using (true);
+  end if;
+end
+$$;

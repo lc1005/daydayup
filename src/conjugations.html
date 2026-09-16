@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conjugaisons | DayDayUp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --ink: #18232d; --muted: #60717b; --paper: #f3f7f5; --card: #fff; --line: #d8e3df; --accent: #0f766e; --warm: #d97745; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: radial-gradient(circle at 92% 0%, #cfe9df 0, transparent 34%), linear-gradient(135deg, #f3f7f5 0%, #fffaf4 100%); font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 48px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 8px; color: var(--warm); font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: .98; }
+    .intro { max-width: 650px; margin: 14px 0 0; color: var(--muted); line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    a, button { font: inherit; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 14px; color: var(--ink); text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+    .button:hover, .button:focus-visible { border-color: var(--accent); outline: none; }
+    .button.primary { color: white; background: var(--accent); border-color: var(--accent); }
+    .filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; padding: 16px; background: rgba(255, 255, 255, .8); border: 1px solid var(--line); border-radius: 8px; }
+    label { display: block; color: var(--muted); font-size: .78rem; font-weight: 800; }
+    input, select { width: 100%; min-height: 40px; margin-top: 6px; padding: 8px 10px; color: var(--ink); background: #fff; border: 1px solid #c8d6d1; border-radius: 6px; font: inherit; font-size: .92rem; }
+    input:focus, select:focus { border-color: var(--accent); outline: 2px solid rgba(15, 118, 110, .18); }
+    .check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 20px; color: var(--ink); font-size: .9rem; }
+    .check input { width: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
+    #status { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+    #items { display: grid; gap: 12px; }
+    .item { padding: 16px; background: rgba(255, 255, 255, .88); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px rgba(65, 45, 28, .06); animation: enter 300ms ease both; }
+    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .verb { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.55rem; }
+    .meta { margin: 5px 0 0; color: var(--muted); font-size: .82rem; }
+    .row-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid #e4ece9; }
+    .preview { padding: 9px 10px; background: #f4f8f6; border-radius: 5px; font-size: .87rem; }
+    .preview strong { display: block; margin-bottom: 3px; color: var(--accent); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; }
+    .empty { padding: 34px 18px; color: var(--muted); text-align: center; background: rgba(255, 255, 255, .7); border: 1px dashed #b8cbc4; border-radius: 8px; }
+    @keyframes enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .item { animation: none; } }
+    @media (max-width: 900px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { main { width: min(100% - 24px, 1180px); padding-top: 24px; } header { display: block; } .actions { justify-content: flex-start; margin-top: 18px; } .filters { grid-template-columns: 1fr; } .check { margin-top: 4px; } .item-head { align-items: flex-start; flex-direction: column; } .item-head .button { width: 100%; } .row-list { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">DayDayUp / français</p>
+        <h1>Conjugaisons</h1>
+        <p class="intro">Recherchez une forme, un temps ou un mode. Ouvrez ensuite la fiche complète d’un verbe dans un nouvel onglet.</p>
+      </div>
+      <nav class="actions" aria-label="Navigation">
+        <button type="button" class="button" onclick="goBack()">← Retour</button>
+        <a class="button primary" href="../index.html">Accueil</a>
+      </nav>
+    </header>
+
+    <section class="filters" aria-label="Filtres de conjugaison">
+      <label>Verbe<input id="verbFilter" type="search" placeholder="ex. aimer" /></label>
+      <label>Mode<select id="moodFilter"><option value="">Tous les modes</option></select></label>
+      <label>Temps<select id="tenseFilter"><option value="">Tous les temps</option></select></label>
+      <label>Personne<input id="personFilter" type="search" placeholder="ex. 1s, 3p" /></label>
+      <label>Conjugaison<input id="formFilter" type="search" placeholder="ex. aimons" /></label>
+      <label>Notes<input id="notesFilter" type="search" placeholder="Rechercher une note" /></label>
+      <label>Étape SRS<select id="stageFilter"><option value="">Toutes les étapes</option></select></label>
+      <label>Statut<select id="masteredFilter"><option value="">Tous les statuts</option><option value="false">À revoir</option><option value="true">Maîtrisé</option></select></label>
+      <label class="check"><input id="groupFilter" type="checkbox" /> Grouper par verbe</label>
+    </section>
+
+    <p id="status" aria-live="polite">Chargement des conjugaisons...</p>
+    <section id="items" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://nhvgefuwsafsqcnojkoh.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let conjugations = [];
+    const fields = ['verbFilter', 'moodFilter', 'tenseFilter', 'personFilter', 'formFilter', 'notesFilter', 'stageFilter', 'masteredFilter', 'groupFilter'];
+
+    fields.forEach(id => document.getElementById(id).addEventListener(id === 'groupFilter' ? 'change' : 'input', render));
+
+    async function loadConjugations() {
+      const { data, error } = await db.from('conjugations').select('*').order('verb').order('mood').order('tense').order('id');
+      if (error) { document.getElementById('status').textContent = 'Échec du chargement : ' + error.message; return; }
+      conjugations = data || [];
+      fillOptions('moodFilter', unique(conjugations.map(item => item.mood)));
+      fillOptions('tenseFilter', unique(conjugations.map(item => item.tense)));
+      fillOptions('stageFilter', unique(conjugations.map(item => String(item.stage ?? 0))).sort((a, b) => Number(a) - Number(b)));
+      render();
+    }
+
+    function fillOptions(id, values) { document.getElementById(id).insertAdjacentHTML('beforeend', values.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')); }
+    function unique(values) { return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')); }
+    function matches(item) {
+      const contains = (field, value) => String(item[field] || '').toLocaleLowerCase('fr').includes(value.toLocaleLowerCase('fr'));
+      return contains('verb', document.getElementById('verbFilter').value.trim()) &&
+        (!document.getElementById('moodFilter').value || item.mood === document.getElementById('moodFilter').value) &&
+        (!document.getElementById('tenseFilter').value || item.tense === document.getElementById('tenseFilter').value) &&
+        contains('person', document.getElementById('personFilter').value.trim()) &&
+        contains('conjugation', document.getElementById('formFilter').value.trim()) &&
+        contains('notes', document.getElementById('notesFilter').value.trim()) &&
+        (!document.getElementById('stageFilter').value || String(item.stage ?? 0) === document.getElementById('stageFilter').value) &&
+        (!document.getElementById('masteredFilter').value || String(Boolean(item.is_mastered)) === document.getElementById('masteredFilter').value);
+    }
+
+    function render() {
+      const filtered = conjugations.filter(matches);
+      const grouped = document.getElementById('groupFilter').checked;
+      document.getElementById('status').textContent = `${filtered.length} ligne${filtered.length > 1 ? 's' : ''} trouvée${filtered.length > 1 ? 's' : ''}${grouped ? ` pour ${new Set(filtered.map(item => item.verb)).size} verbe${new Set(filtered.map(item => item.verb)).size > 1 ? 's' : ''}` : ''}`;
+      document.getElementById('items').innerHTML = filtered.length ? (grouped ? renderGroups(filtered) : filtered.map(renderItem).join('')) : '<div class="empty">Aucune conjugaison ne correspond à ces filtres.</div>';
+    }
+
+    function renderGroups(items) {
+      return [...new Set(items.map(item => item.verb))].sort((a, b) => a.localeCompare(b, 'fr')).map(verb => {
+        const group = items.filter(item => item.verb === verb);
+        return `<article class="item"><div class="item-head"><div><h2 class="verb">${escapeHtml(verb)}</h2><p class="meta">${group.length} conjugaison${group.length > 1 ? 's' : ''} correspondante${group.length > 1 ? 's' : ''}</p></div><a class="button primary" target="_blank" rel="noopener" href="conjugation_detail.html?verb=${encodeURIComponent(verb)}">Voir le détail ↗</a></div><div class="row-list">${group.map(renderPreview).join('')}</div></article>`;
+      }).join('');
+    }
+
+    function renderItem(item) { return `<article class="item"><div class="item-head"><div><h2 class="verb">${escapeHtml(item.conjugation)}</h2><p class="meta">${escapeHtml(item.verb)} · ${escapeHtml(item.mood)} · ${escapeHtml(item.tense)}${item.person ? ` · ${escapeHtml(item.person)}` : ''}</p></div><a class="button primary" target="_blank" rel="noopener" href="conjugation_detail.html?verb=${encodeURIComponent(item.verb)}">Voir le détail ↗</a></div>${item.notes ? `<p class="meta">${escapeHtml(item.notes)}</p>` : ''}</article>`; }
+    function renderPreview(item) { return `<div class="preview"><strong>${escapeHtml(item.mood)} · ${escapeHtml(item.tense)}</strong>${escapeHtml(item.conjugation)}${item.person ? ` <span>(${escapeHtml(item.person)})</span>` : ''}</div>`; }
+    function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+    function goBack() { if (document.referrer) history.back(); else window.location.href = '../index.html'; }
+    loadConjugations();
+  </script>
+</body>
+</html>
