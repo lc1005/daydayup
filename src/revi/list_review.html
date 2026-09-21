@@ -7,6 +7,24 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    .rich-content { overflow-wrap: anywhere; }
+    .rich-content ul { list-style: disc; padding-left: 1.5rem; }
+    .rich-content ol { list-style: decimal; padding-left: 1.5rem; }
+    .rich-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+    .rich-content th, .rich-content td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+    .speech-button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: 0 0 auto; border-radius: 9999px; color: #4f46e5; background: #eef2ff; }
+    .speech-button:hover, .speech-button:focus-visible { color: #3730a3; background: #e0e7ff; outline: 2px solid #818cf8; outline-offset: 2px; }
+    .review-item { animation: card-enter 420ms ease both; }
+    @keyframes card-enter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .review-item { animation: none; } }
+    #editModal { overflow-y: auto; }
+    #editModal > div { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+  </style>
 </head>
 <body class="min-h-screen bg-slate-50 p-4 text-slate-800 md:p-8">
   <main class="mx-auto max-w-5xl">
@@ -30,7 +48,8 @@
           <option value="mistakes">Erreurs</option>
           <option value="vocab_fr">Vocabulaire français</option>
           <option value="vocab_en">Vocabulaire anglais</option>
-          <option value="lesson">Leçons</option>
+          <option value="lessons">Leçons</option>
+          <option value="conjugations">Conjugaisons</option>
         </select>
       </label>
       <label class="text-sm font-semibold text-slate-600 sm:col-span-2">Recherche
@@ -42,20 +61,49 @@
     <section id="items" class="grid gap-3" aria-live="polite"></section>
   </main>
 
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <p id="editType" class="text-xs font-semibold uppercase tracking-wide text-indigo-600"></p>
+          <h2 id="editTitle" class="mt-1 text-xl font-bold text-slate-900">Modifier l’élément</h2>
+        </div>
+        <button type="button" onclick="closeEditModal()" class="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Fermer">×</button>
+      </div>
+      <form onsubmit="saveEditedItem(event)" class="space-y-4">
+        <label class="block text-sm font-semibold text-slate-600">Terme ou question
+          <textarea id="editPrompt" required rows="3" class="mt-1 w-full rounded-lg border border-slate-300 p-2 font-normal"></textarea>
+        </label>
+        <label class="block text-sm font-semibold text-slate-600">Définition ou réponse
+          <textarea id="editSolution" required rows="5" class="mt-1 w-full rounded-lg border border-slate-300 p-2 font-normal"></textarea>
+        </label>
+        <label class="block text-sm font-semibold text-slate-600">Exemple ou contexte
+          <textarea id="editContext" rows="4" class="mt-1 w-full rounded-lg border border-slate-300 p-2 font-normal"></textarea>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Annuler</button>
+          <button id="editSave" type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const SUPABASE_URL = "https://nhvgefuwsafsqcnojkoh.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const db = daydayupDb;
     let reviewItems = [];
+    let editingItem = null;
 
     const TYPE_LABELS = {
       mistakes: 'Erreur',
       vocab_fr: 'Vocabulaire français',
       vocab_en: 'Vocabulaire anglais',
-      lesson: 'Leçon'
+      lesson: 'Leçon',
+      conjugations: 'Conjugaison',
+      lessons: 'Leçon'
     };
 
     async function loadItems() {
+      if (!await requireAuth()) return;
       const { data, error } = await db.from('all_reviews_due').select('*').order('next_review_at', { ascending: true });
       if (error) {
         document.getElementById('status').textContent = 'Échec du chargement : ' + error.message;
@@ -79,27 +127,95 @@
 
     function renderItem(item, index) {
       const detailId = `detail-${index}`;
-      return `<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      return `<article class="review-item rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="mb-2 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-wide">
               <span class="rounded bg-indigo-100 px-2 py-1 text-indigo-700">${escapeHtml(TYPE_LABELS[item.source_table] || item.source_table)}</span>
               <span class="rounded bg-slate-100 px-2 py-1 text-slate-600">Étape ${escapeHtml(String(item.stage ?? 0))}/5</span>
             </div>
-            <div class="rich-content break-words text-lg font-bold text-slate-900">${sanitize(item.prompt)}</div>
+            <div class="flex items-start gap-2"><div class="rich-content break-words text-lg font-bold text-slate-900 flex-1">${sanitize(item.prompt)}</div><button type="button" class="speech-button" aria-label="Lire la question" title="Lire la question" onclick="speakText(this, '${escapeHtml(item.source_table === 'vocab_en' ? 'en-US' : 'fr-FR')}', this.parentElement.querySelector('.rich-content'))">🔊</button></div>
           </div>
-          <button type="button" onclick="toggleDetails('${detailId}')" class="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100">Détails</button>
+          <div class="flex shrink-0 flex-wrap justify-end gap-2">
+            ${item.source_table === 'conjugations' ? '' : '<button type="button" onclick="openEditModal(' + index + ')" class="rounded-lg border border-indigo-200 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">Modifier</button>'}
+            <button type="button" onclick="toggleDetails('${detailId}')" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100">Détails</button>
+          </div>
         </div>
         <div id="${detailId}" class="rich-content mt-4 hidden border-t border-slate-100 pt-4 text-sm">
           <p class="mb-3 text-slate-500"><strong>Type :</strong> ${escapeHtml(item.tag || TYPE_LABELS[item.source_table] || '')}</p>
-          <div class="mb-3"><strong class="text-emerald-700">Solution</strong><div class="mt-1 break-words text-slate-700">${sanitize(item.solution)}</div></div>
+          <div class="mb-3"><strong class="text-emerald-700">Solution</strong><div class="flex items-start gap-2 mt-1"><div class="break-words text-slate-700 flex-1">${sanitize(item.solution)}</div><button type="button" class="speech-button" aria-label="Lire la solution" title="Lire la solution" onclick="speakText(this, '${escapeHtml(item.source_table === 'vocab_en' ? 'en-US' : 'fr-FR')}', this.parentElement.querySelector('div'))">🔊</button></div></div>
           ${item.context ? `<div><strong class="text-slate-600">Contexte</strong><div class="mt-1 break-words text-slate-600">${sanitize(item.context)}</div></div>` : ''}
         </div>
       </article>`;
     }
 
     function toggleDetails(id) { document.getElementById(id).classList.toggle('hidden'); }
-    function goBack() { if (document.referrer) history.back(); else window.location.href = 'today_review.html'; }
+    function speakText(button, language, element) {
+      if (!('speechSynthesis' in window)) return;
+      if (speechSynthesis.speaking) speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(element.innerText.trim());
+      speech.lang = language;
+      const voices = speechSynthesis.getVoices();
+      speech.voice = voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase()) || voices.find(voice => voice.lang.toLowerCase().startsWith(language.slice(0, 2)));
+      speech.onend = () => { button.textContent = '🔊'; };
+      speech.onerror = () => { button.textContent = '🔊'; };
+      button.textContent = '■';
+      speechSynthesis.speak(speech);
+    }
+    function openEditModal(index) {
+      editingItem = reviewItems.filter(item => {
+        const type = document.getElementById('typeFilter').value;
+        return type === 'all' || item.source_table === type;
+      }).filter(item => {
+        const query = document.getElementById('searchFilter').value.trim().toLowerCase();
+        const searchable = [item.tag, item.prompt, item.solution, item.context].map(toPlainText).join(' ').toLowerCase();
+        return !query || searchable.includes(query);
+      })[index];
+      if (!editingItem) return;
+      document.getElementById('editType').textContent = TYPE_LABELS[editingItem.source_table] || editingItem.source_table;
+      document.getElementById('editPrompt').value = editingItem.prompt || '';
+      document.getElementById('editSolution').value = editingItem.solution || '';
+      document.getElementById('editContext').value = editingItem.context || '';
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModal').classList.add('flex');
+      document.getElementById('editPrompt').focus();
+    }
+    function closeEditModal() {
+      editingItem = null;
+      document.getElementById('editModal').classList.add('hidden');
+      document.getElementById('editModal').classList.remove('flex');
+    }
+    async function saveEditedItem(event) {
+      event.preventDefault();
+      if (!editingItem) return;
+      const saveButton = document.getElementById('editSave');
+      saveButton.disabled = true;
+      saveButton.textContent = 'Enregistrement...';
+      const isMistake = editingItem.source_table === 'mistakes';
+      const payload = isMistake
+        ? { question: document.getElementById('editPrompt').value, answer: document.getElementById('editSolution').value, notes: document.getElementById('editContext').value }
+        : editingItem.source_table === 'lessons'
+          ? { lesson: document.getElementById('editPrompt').value, exercise: document.getElementById('editSolution').value, notes: document.getElementById('editContext').value }
+          : { term: document.getElementById('editPrompt').value, definition: document.getElementById('editSolution').value, example: document.getElementById('editContext').value };
+      const { data, error } = await db.from(editingItem.source_table).update(payload).eq('id', editingItem.id).select().single();
+      saveButton.disabled = false;
+      saveButton.textContent = 'Enregistrer';
+      if (error) {
+        alert('Échec de la modification : ' + error.message);
+        return;
+      }
+      reviewItems = reviewItems.map(item => item.id === editingItem.id && item.source_table === editingItem.source_table
+        ? { ...item, prompt: isMistake ? data.question : editingItem.source_table === 'lessons' ? data.lesson : data.term, solution: isMistake ? data.answer : editingItem.source_table === 'lessons' ? data.exercise : data.definition, context: isMistake ? data.notes : editingItem.source_table === 'lessons' ? data.notes : data.example }
+        : item);
+      closeEditModal();
+      renderItems();
+    }
+    function goBack() {
+      if (history.length > 1) { history.back(); return; }
+      const referrer = document.referrer;
+      if (referrer && new URL(referrer).origin === location.origin) { location.href = referrer; return; }
+      location.href = 'today_review.html';
+    }
     function toPlainText(value) { const node = document.createElement('div'); node.innerHTML = value || ''; return node.textContent || ''; }
     function sanitize(value) { return DOMPurify.sanitize(value || ''); }
     function escapeHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connexion | DayDayUp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root { color: #223047; background: #eef6f4; font-family: Georgia, "Times New Roman", serif; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; padding: 20px; background: radial-gradient(circle at 85% 10%, #d7eee7, transparent 32%), linear-gradient(135deg, #f7f3e8, #eef6f4); }
+    main { width: min(420px, 100%); padding: 28px; background: #fffdf8; border: 1px solid #d8dedb; border-radius: 12px; box-shadow: 0 18px 40px rgba(40, 68, 74, .12); }
+    h1 { margin: 0 0 8px; font-size: 2.3rem; }
+    p { color: #68758a; line-height: 1.45; }
+    label { display: block; margin-top: 16px; color: #223047; font: 700 .85rem Arial, sans-serif; }
+    input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 11px; border: 1px solid #bccbc8; border-radius: 7px; font: 1rem Arial, sans-serif; }
+    button { width: 100%; margin-top: 20px; padding: 12px; color: #fff; background: #167c80; border: 0; border-radius: 7px; cursor: pointer; font: 700 1rem Arial, sans-serif; }
+    button.secondary { color: #223047; background: #e8f0ed; }
+    #status { min-height: 1.3em; margin-top: 14px; font: .9rem Arial, sans-serif; }
+    a { color: #167c80; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Connexion</h1>
+    <p id="intro">Connectez-vous pour accéder à vos cartes de révision personnelles.</p>
+    <form id="authForm">
+      <label>E-mail<input id="email" type="email" autocomplete="email" required /></label>
+      <label>Mot de passe<input id="password" type="password" autocomplete="current-password" minlength="6" required /></label>
+      <button id="submit" type="submit">Se connecter</button>
+    </form>
+    <button id="toggle" class="secondary" type="button">Créer un compte</button>
+    <p id="status" role="status"></p>
+    <a href="../../index.html">Retour à l’accueil</a>
+  </main>
+  <script>
+    const form = document.getElementById('authForm');
+    const submit = document.getElementById('submit');
+    const toggle = document.getElementById('toggle');
+    const title = document.getElementById('title');
+    const intro = document.getElementById('intro');
+    const status = document.getElementById('status');
+    let registering = false;
+
+    toggle.addEventListener('click', () => {
+      registering = !registering;
+      title.textContent = registering ? 'Créer un compte' : 'Connexion';
+      intro.textContent = registering ? 'Créez un compte pour garder votre propre progression.' : 'Connectez-vous pour accéder à vos cartes de révision personnelles.';
+      submit.textContent = registering ? 'S’inscrire' : 'Se connecter';
+      toggle.textContent = registering ? 'J’ai déjà un compte' : 'Créer un compte';
+      document.getElementById('password').autocomplete = registering ? 'new-password' : 'current-password';
+      status.textContent = '';
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      status.textContent = 'Traitement en cours...';
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const result = registering
+        ? await daydayupDb.auth.signUp({ email, password })
+        : await daydayupDb.auth.signInWithPassword({ email, password });
+      submit.disabled = false;
+      if (result.error) { status.textContent = result.error.message; return; }
+      if (registering && !result.data.session) { status.textContent = 'Compte créé. Vérifiez votre e-mail pour confirmer votre adresse.'; return; }
+      const next = new URLSearchParams(location.search).get('next');
+      location.href = next && next.startsWith('/') ? next : 'today_review.html';
+    });
+  </script>
+</body>
+</html>

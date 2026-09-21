@@ -6,6 +6,7 @@
   <title>Vocab Importer & Review Prep</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-10">
 
@@ -75,9 +76,7 @@
 
   <script>
     // Supabase Configuration (anon key is safe for public client use with RLS enabled)
-    const SUPABASE_URL = "https://nhvgefuwsafsqcnojkoh.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const db = daydayupDb;
 
     let rawText = "";
     let parsedItems = [];
@@ -187,6 +186,7 @@
 
     async function uploadToSupabase() {
       if (!parsedItems.length) return;
+      if (!await requireAuth()) return;
 
       const importBtn = document.getElementById('importBtn');
       importBtn.disabled = true;

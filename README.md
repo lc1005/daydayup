@@ -11,9 +11,11 @@ La page d'accueil est [index.html](index.html). Elle donne accès aux frises sui
 - [Les Temps modernes](src/hist/Frise_Temps_Modernes_Interactive_Wiki.html) : frise chronologique interactive des Temps modernes.
 - [Les souverains de France](src/hist/Tous%20les%20Souverains%20de%20France.html) : chronologie exhaustive et synchronisée de la France et des Plantagenêt.
 - [Le carnet des erreurs](src/revi/error_notes.html) : révision des erreurs par catégorie, avec synchronisation Supabase.
-- [La révision du jour](src/revi/today_review.html) : cartes dues, filtrables par type de contenu.
+- [La révon du jour](src/revi/today_review.html) : cartes dues, filtrables par type de contenu.
 - [La liste des éléments à revoir](src/revi/list_review.html) : recherche, filtres et détails des cartes dues.
 - [L'importeur de vocabulaire français](src/revi/upload_vocab_fr.html) : import de fichiers texte vers `vocab_fr`.
+- [Le dictionnaire français](src/revi/dictionary.html?lang=fr) : recherche, prononciation, définition chinoise et ajout à `vocab_fr`.
+- [Le dictionnaire anglais](src/revi/dictionary.html?lang=en) : recherche, prononciation, définition chinoise et ajout à `vocab_en`.
 
 ## Structure
 
@@ -57,6 +59,12 @@ npx vercel --prod
 
 ### Configuration Supabase
 
+Pour utiliser les pages de révision, exécutez aussi `src/sql/upgrade_auth_per_user_reviews_20260920.sql`
+dans l'éditeur SQL Supabase, puis activez l'inscription par e-mail dans Authentication > Providers.
+Les erreurs, le vocabulaire et les leçons deviennent privés à chaque compte. Le catalogue des
+conjugaisons reste partagé pour la recherche ; la progression est stockée séparément pour chaque utilisateur.
+Les anciennes lignes sans `user_id` devront être associées manuellement à un compte si elles doivent être conservées.
+
 Le carnet utilise la table publique `mistakes` du projet `nhvgefuwsafsqcnojkoh`. Dans
 `erno/error_notes.html`, remplacez `VOTRE_ANON_KEY_SUPABASE` par l'anon key publique
 du projet (Project Settings > API). N'exposez jamais une clé `service_role` dans ce
@@ -66,6 +74,12 @@ Les champs d'énoncé et de réponse utilisent Quill : le texte mis en forme, le
 liens, images et emojis sont enregistrés en HTML dans les colonnes `question` et
 `answer` existantes. Aucun changement de schéma n'est nécessaire. Les étiquettes sont
 séparées par des espaces, par exemple `contrôle conjugaison passé`.
+
+La page [Leçons et exercices](src/revi/lessons.html) utilise la table publique
+`lessons`. Les matières disponibles sont Français (orthographe, grammaire,
+vocabulaire), Mathématiques (numération, calcul, géométrie), Anglais (grammaire),
+Histoire et Géographie. Exécutez `src/sql/upgrade_lessons_20260920.sql` dans
+l'éditeur SQL Supabase pour créer la table et l'ajouter aux révisions du jour.
 
 Créez ensuite la table dans l'éditeur SQL Supabase :
 

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Détail de la conjugaison | DayDayUp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root { --ink: #263238; --muted: #60717b; --paper: #f3f0df; --card: #fffdf3; --line: #a9b8ae; --accent: #087da3; --accent-dark: #075879; --warm: #d97745; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: radial-gradient(circle at 88% 4%, #d8e9e4 0, transparent 28%), linear-gradient(135deg, #eef4ef, #fffaf0); font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    main { width: min(1120px, calc(100% - 24px)); margin: 0 auto; padding: 28px 0 48px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 6px; color: var(--warm); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.3rem, 6vw, 4rem); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .button { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 13px; color: var(--ink); text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 7px; }
+    .button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .learn-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; width: 100%; margin-bottom: 14px; padding: 9px 14px; color: #fff; background: var(--warm); border: 1px solid var(--warm); border-radius: 7px; cursor: pointer; font: inherit; font-weight: 700; }
+    .learn-button:disabled { cursor: default; opacity: .7; }
+    .sheet { padding: 16px; background: var(--paper); border: 1px solid #b9c7bd; border-radius: 14px; box-shadow: 0 12px 28px rgba(65, 45, 28, .12); }
+    .sheet-title { margin: 0 0 14px; padding: 11px 16px; color: #fff; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); border-radius: 8px 8px 3px 3px; font: 700 1.3rem Georgia, "Times New Roman", serif; text-align: center; }
+    .mode-panel { overflow: hidden; margin-top: 14px; border: 1px solid #8ea79e; border-radius: 9px; background: rgba(255, 255, 255, .22); }
+    .mode-title { margin: 0; padding: 5px 10px; color: #fff; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); font-size: .78rem; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+    .tense-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tense-card { min-width: 0; border-right: 1px solid #b5c3b9; border-bottom: 1px solid #b5c3b9; }
+    .tense-card:nth-child(4n) { border-right: 0; }
+    .tense-card:nth-last-child(-n + 4) { border-bottom: 0; }
+    .tense { display: block; padding: 5px 7px; color: #24647a; background: #dce3d5; font-size: .75rem; font-weight: 800; }
+    .forms { display: grid; gap: 2px; padding: 7px 8px 9px; }
+    .form { display: grid; grid-template-columns: minmax(52px, .7fr) minmax(0, 1.3fr); gap: 5px; align-items: baseline; font-size: .82rem; }
+    .pronoun { color: #52656a; }
+    .conjugation { overflow-wrap: anywhere; font-weight: 600; }
+    .speech-button { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; margin-left: 6px; border: 0; border-radius: 999px; color: var(--accent-dark); background: #cfe7e7; cursor: pointer; vertical-align: middle; }
+    .speech-button:hover, .speech-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .compound-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .compound-grid .mode-panel { margin-top: 14px; }
+    .compound-grid .tense-grid { grid-template-columns: 1fr; }
+    .compound-grid .tense-card, .compound-grid .tense-card:nth-child(4n) { border-right: 0; border-bottom: 1px solid #b5c3b9; }
+    .compound-grid .tense-card:last-child { border-bottom: 0; }
+    .bottom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .bottom-grid .tense-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bottom-grid .tense-card:nth-child(4n) { border-right: 1px solid #b5c3b9; }
+    .bottom-grid .tense-card:nth-child(2n) { border-right: 0; }
+    .bottom-grid .tense-card:nth-last-child(-n + 4) { border-bottom: 1px solid #b5c3b9; }
+    .bottom-grid .tense-card:last-child, .bottom-grid .tense-card:nth-last-child(2) { border-bottom: 0; }
+    .notes { margin: 14px 0 0; padding: 10px 12px; color: #52656a; background: #e6eedf; border-radius: 8px; font-size: .8rem; }
+    .empty { padding: 22px; color: var(--muted); text-align: center; background: var(--card); border: 1px dashed var(--line); border-radius: 8px; }
+    .note { margin-top: 16px; color: var(--muted); font-size: .86rem; }
+    @media (max-width: 820px) { .compound-grid { grid-template-columns: 1fr; } .compound-grid .tense-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .compound-grid .tense-card:nth-child(odd) { border-right: 1px solid #b5c3b9; } .compound-grid .tense-card:nth-child(even) { border-right: 0; } .compound-grid .tense-card:nth-last-child(-n + 2) { border-bottom: 0; } }
+    @media (max-width: 620px) { main { width: min(100% - 16px, 1120px); padding-top: 18px; } header { display: block; } .actions { margin-top: 16px; } .sheet { padding: 9px; } .tense-grid, .compound-grid .tense-grid, .bottom-grid .tense-grid { grid-template-columns: 1fr; } .tense-card, .tense-card:nth-child(4n), .bottom-grid .tense-card:nth-child(2n) { border-right: 0; border-bottom: 1px solid #b5c3b9; } .tense-card:last-child { border-bottom: 0; } .bottom-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">DayDayUp / fiche verbe</p><h1 id="title">Conjugaison</h1></div>
+      <nav class="actions" aria-label="Navigation"><button type="button" class="button" onclick="goBack()">← Retour</button><a class="button primary" href="../../index.html">Accueil</a></nav>
+    </header>
+    <div id="content">Chargement...</div>
+  </main>
+  <script>
+    const db = daydayupDb;
+    const order = { 'indicatif': ['présent', 'imparfait', 'passé simple', 'futur simple', 'passé composé', 'plus-que-parfait', 'futur antérieur', 'passé antérieur'], 'conditionnel': ['présent', 'passé'], 'subjonctif': ['présent', 'passé'], 'impératif': ['présent', 'passé'] };
+    const labels = { indicatif: 'Indicatif (8 temps)', conditionnel: 'Conditionnel (2 temps)', subjonctif: 'Subjonctif (2 temps)', 'impératif': 'Impératif', participe: 'Participe' };
+    const personLabels = { '1s': 'je', '2s': 'tu', '3s': 'il / elle', '1p': 'nous', '2p': 'vous', '3p': 'ils / elles' };
+    const modelGroups = {
+      aimer: 'abaisser abandonner abîmer abonder abonner aborder abreuver abriter abuser accabler accaparer accentuer accepter acclamer accorder bâcler bagarrer baigner baisser balader balancer balayer balbutier bander baptiser barrer basculer batailler bavarder baver cacher cadrer cajoler calculer calligraphier calmer calquer camper capituler captiver capturer caresser caser casser causer daigner damer dater déballer débarbouiller débarquer débarrasser débattre déblayer déboîter déborder déboucher débrouiller débuter décaler gâcher gagner galoper gambader ganteler garantir garder garer garnir gaspiller gâter généraliser gercer gicler gifler raconter raccrocher racler racoler radiographier radoucir raffiner rager raidir railler raisonner rajouter râler rallier rallonger'.split(' '),
+      finir: 'abasourdir abolir aboutir abrutir accomplir adoucir affaiblir affranchir agir agrandir aigrir alourdir amerrir anéantir aplanir aplatir appauvrir applaudir bannir bâtir blanchir blêmir bondir brunir choisir chérir définir dégarnir démolir désobéir durcir éblouir élargir embellir endurcir enfouir engloutir engourdir épaissir épanouir étourdir faiblir fléchir flétrir fleurir fournir franchir frémir raccourcir radoucir raffermir rafraîchir raidir rajeunir ralentir ramollir ravir réagir rebondir'.split(' '),
+      acheter: 'acheter celer ciseler congeler déceler dégeler démanteler écarteler encasteler épousseter étiqueter fureter geler harceler haleter marteler modeler peler racheter'.split(' '),
+      appeler: 'appeler amonceler atteler chanceler dételer épeler étinceler ficeler jeter morceler niveler projeter rappeler rejeter renouveler ruisseler'.split(' '),
+      gérer: 'abréger accéder accélérer aérer alléger altérer céder célébrer compléter considérer déléguer désespérer différer digérer énumérer espérer exagérer gérer inquiéter lécher libérer pénétrer posséder préférer protéger refléter régler répéter révéler sécher tolérer'.split(' '),
+      nettoyer: 'aboyer apitoyer appuyer broyer côtoyer déployer employer ennuyer essuyer larmoyer nettoyer noyer octroyer ployer rudoyer tutoyer vouvoyer'.split(' '),
+      attendre: 'attendre défendre descendre détendre entendre fendre fondre mordre pendre perdre pondre rendre répandre répondre suspendre tendre tondre tordre vendre'.split(' '),
+      dormir: 'consentir dormir endormir mentir partir pressentir rendormir repartir ressentir sentir sortir'.split(' '),
+      ouvrir: "couvrir découvrir entr'ouvrir offrir ouvrir recouvrir rouvrir souffrir".split(' '),
+      mettre: 'admettre commettre compromettre émettre mettre omettre permettre promettre remettre soumettre transmettre'.split(' '),
+      battre: 'abattre battre combattre débattre rabattre'.split(' '),
+      venir: 'abstenir appartenir contenir détenir entretenir maintenir obtenir retenir soutenir tenir venir'.split(' ')
+    };
+    const modelForVerb = Object.entries(modelGroups).reduce((models, [model, verbs]) => { verbs.forEach(verb => { models[verb] = model; }); return models; }, {});
+    function modelFor(verb) {
+      if (modelForVerb[verb]) return modelForVerb[verb];
+      if (verb.endsWith('er')) return 'aimer';
+      if (verb.endsWith('ir')) return 'finir';
+      if (verb.endsWith('re')) return 'attendre';
+      return null;
+    }
+    const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    async function load() {
+      const verb = new URLSearchParams(location.search).get('verb');
+      if (!verb) { document.getElementById('content').textContent = 'Verbe introuvable.'; return; }
+      document.title = `${verb} | Conjugaison | DayDayUp`; document.getElementById('title').textContent = verb;
+      const { data, error } = await db.from('conjugations').select('*').eq('verb', verb).order('id');
+      if (error) { document.getElementById('content').textContent = 'Échec du chargement : ' + error.message; return; }
+      let rows = data || [];
+      let modelVerb = verb;
+      if (!rows.length && modelFor(verb)) {
+        modelVerb = modelFor(verb);
+        const modelResult = await db.from('conjugations').select('*').eq('verb', modelVerb).order('id');
+        if (!modelResult.error) rows = modelResult.data || [];
+      }
+      document.getElementById('content').innerHTML = rows.length ? renderSheet(verb, rows, modelVerb) : '<div class="empty">Aucune forme enregistrée pour ce verbe.</div>';
+      const learnButton = document.getElementById('start-learning');
+      if (learnButton) learnButton.addEventListener('click', () => startLearning(modelVerb, learnButton));
+    }
+    function renderSheet(verb, rows, modelVerb = verb) {
+      const indicative = renderMode('indicatif', rows, 'Indicatif');
+      const compound = ['conditionnel', 'subjonctif', 'impératif'].map(mood => renderMode(mood, rows, labels[mood] || mood)).filter(Boolean).join('');
+      const bottom = ['infinitif', 'participe'].map(mood => renderMode(mood, rows, labels[mood] || mood)).filter(Boolean).join('');
+      const modelNotice = modelVerb !== verb ? `<p class="notes">« ${escapeHtml(verb)} » n’est pas encore enregistré. Affichage du modèle « ${escapeHtml(modelVerb)} », qui suit la même famille de conjugaison.</p>` : '';
+      return `<section class="sheet"><h2 class="sheet-title">${escapeHtml(verb)}</h2>${modelNotice}<button id="start-learning" type="button" class="learn-button">Commencer l’apprentissage de ${escapeHtml(modelVerb)}</button>${indicative}${compound ? `<div class="compound-grid">${compound}</div>` : ''}${bottom ? `<div class="bottom-grid">${bottom}</div>` : ''}<p class="notes">${rows.length} formes enregistrées${rows.some(row => row.notes) ? ' · les notes sont affichées sous la forme concernée' : ''}</p></section>`;
+    }
+    async function startLearning(verb, button) {
+      if (!await requireAuth()) return;
+      button.disabled = true;
+      button.textContent = 'Ajout en cours...';
+      const { data: rows, error: fetchError } = await db.from('conjugations').select('mood, tense').eq('verb', verb);
+      if (fetchError) {
+        button.disabled = false;
+        button.textContent = 'Commencer l’apprentissage';
+        alert('Échec du chargement : ' + fetchError.message);
+        return;
+      }
+      const progress = [...new Map((rows || []).map(row => [`${row.mood}\u0000${row.tense}`, { verb, mood: row.mood, tense: row.tense, stage: 0, next_review_at: new Date().toISOString(), is_mastered: false }])).values()];
+      const { error } = await db.from('user_conjugation_progress').upsert(progress, { onConflict: 'user_id,verb,mood,tense' });
+      if (error) {
+        button.disabled = false;
+        button.textContent = 'Commencer l’apprentissage';
+        alert('Échec de l’ajout à la révision : ' + error.message);
+        return;
+      }
+      button.textContent = 'Dans la file de révision';
+    }
+    function goBack() {
+      if (history.length > 1) { history.back(); return; }
+      const referrer = document.referrer;
+      if (referrer && new URL(referrer).origin === location.origin) { location.href = referrer; return; }
+      location.href = 'conjugations.html';
+    }
+    function renderMode(mood, rows, title) {
+      const moodRows = rows.filter(row => row.mood === mood);
+      if (!moodRows.length) return '';
+      const groups = mood === 'infinitif' || mood === 'participe' ? [moodRows] : orderedGroups(moodRows, order[mood] || []);
+      return `<section class="mode-panel"><h3 class="mode-title">${escapeHtml(title)}</h3><div class="tense-grid">${groups.map(renderCell).join('')}</div></section>`;
+    }
+    function orderedGroups(rows, preferredOrder) {
+      const known = preferredOrder.map(tense => rows.filter(row => row.tense === tense)).filter(group => group.length);
+      const knownTenses = new Set(preferredOrder);
+      const extra = [...new Set(rows.map(row => row.tense).filter(tense => !knownTenses.has(tense)))].map(tense => rows.filter(row => row.tense === tense));
+      return known.concat(extra);
+    }
+    function renderCell(rows) { const first = rows[0]; return `<div class="tense-card"><span class="tense">${escapeHtml(first.tense)} <button type="button" class="speech-button" aria-label="Lire ce temps" title="Lire ce temps" onclick="speakTense(this)">🔊</button></span><div class="forms">${rows.map(row => `<div class="form">${row.person ? `<span class="pronoun">${escapeHtml(pronounFor(row))}</span>` : '<span></span>'}<span class="conjugation">${escapeHtml(row.conjugation)}${row.notes ? ` <small>${escapeHtml(row.notes)}</small>` : ''}</span></div>`).join('')}</div></div>`; }
+    function speakTense(button) {
+      if (!('speechSynthesis' in window)) return;
+      if (speechSynthesis.speaking) speechSynthesis.cancel();
+      const card = button.closest('.tense-card');
+      const speech = new SpeechSynthesisUtterance(card.innerText.replace('🔊', '').trim());
+      speech.lang = 'fr-FR';
+      const voices = speechSynthesis.getVoices();
+      speech.voice = voices.find(voice => voice.lang.toLowerCase() === 'fr-fr') || voices.find(voice => voice.lang.toLowerCase().startsWith('fr'));
+      speech.onend = () => { button.textContent = '🔊'; };
+      speech.onerror = () => { button.textContent = '🔊'; };
+      button.textContent = '■';
+      speechSynthesis.speak(speech);
+    }
+    function pronounFor(row) { const pronoun = personLabels[row.person] || ''; return row.person === '1s' && /^[aeiouyàâäéèêëîïôöùûüh]/i.test(row.conjugation || '') ? "j'" : pronoun; }
+    load();
+  </script>
+</body>
+</html>

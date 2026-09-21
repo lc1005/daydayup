@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gammes mineures au piano | DayDayUp</title>
+    <style>
+        :root {
+            --ink: #243047;
+            --muted: #637086;
+            --paper: #fffaf0;
+            --card: #ffffff;
+            --line: #e6e8ef;
+            --teal: #159a9c;
+            --teal-dark: #087477;
+            --coral: #f26b5e;
+            --gold: #d18a00;
+            --gold-soft: #fff1c9;
+            --shadow: 0 14px 32px rgba(52, 65, 96, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            font-family: "Trebuchet MS", "Comic Sans MS", sans-serif;
+            background-color: var(--paper);
+            background-image: radial-gradient(#f3c96b 1.5px, transparent 1.5px), linear-gradient(135deg, #fffaf0, #edfafa 72%);
+            background-size: 22px 22px, 100% 100%;
+        }
+
+        main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+        header { margin-bottom: 28px; padding: clamp(24px, 5vw, 44px); color: #fff; background: var(--teal); border: 4px solid var(--teal-dark); border-radius: 28px; box-shadow: var(--shadow); }
+        .eyebrow { margin: 0 0 10px; color: #d9ffff; font-size: .85rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: .95; }
+        header p:last-child { max-width: 760px; margin: 20px 0 0; color: #eaffff; line-height: 1.6; }
+        .controls { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 #e2e5ec; }
+        .controls label { display: grid; gap: 7px; color: var(--teal-dark); font-weight: 800; }
+        select { min-width: 280px; padding: 10px 12px; color: var(--ink); font: inherit; font-weight: 700; background: #f7fbfb; border: 2px solid #b9e6df; border-radius: 8px; }
+        .source-note { margin: 0; max-width: 560px; color: var(--muted); font-size: .9rem; line-height: 1.45; text-align: right; }
+        .theory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+        .theory article, .scale-card { padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 #e2e5ec; }
+        .theory h2, .scale-card h2 { margin: 0 0 9px; font-size: 1.15rem; }
+        .theory p { margin: 0; color: var(--muted); line-height: 1.5; }
+        .formula { color: var(--gold); font-weight: 800; }
+        .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 30px 0 13px; }
+        .section-heading h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+        .section-heading span { color: var(--muted); font-size: .86rem; font-weight: 700; }
+        .scales { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .scale-card { border-top: 5px solid var(--coral); }
+        .scale-card h2 { color: var(--teal-dark); font-size: 1.35rem; }
+        .scale-diagram { display: block; width: 100%; max-width: 301px; height: auto; margin: 0 auto 14px; border-radius: 8px; }
+        .notes { margin: 0 0 14px; color: var(--muted); line-height: 1.55; }
+        .notes strong { color: var(--ink); }
+        .notes + .notes { margin-top: -7px; }
+        .fingering { display: grid; gap: 7px; margin: 0; font-size: .9rem; }
+        .fingering div { padding: 8px 10px; background: #f7fbfb; border-radius: 8px; }
+        .fingering dt { display: inline; font-weight: 800; color: var(--teal-dark); }
+        .fingering dd { display: inline; margin: 0; }
+        .listen-button { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 8px 11px; color: var(--teal-dark); font: inherit; font-size: .86rem; font-weight: 800; background: var(--gold-soft); border: 1px solid #e8c86b; border-radius: 8px; cursor: pointer; }
+        .listen-button:hover, .listen-button:focus-visible { background: #ffe5a0; outline: 3px solid rgba(21, 154, 156, .25); }
+        .listen-button.is-playing { color: #fff; background: var(--teal); border-color: var(--teal-dark); }
+        footer { margin-top: 32px; color: var(--muted); font-size: .82rem; line-height: 1.5; text-align: center; }
+        footer a { color: var(--teal-dark); font-weight: 800; }
+
+        @media (max-width: 780px) {
+            .theory, .scales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .controls { align-items: stretch; flex-direction: column; }
+            .source-note { max-width: none; text-align: left; }
+        }
+
+        @media (max-width: 500px) {
+            main { width: min(100% - 20px, 1120px); padding-top: 18px; }
+            header { border-radius: 22px; }
+            .theory, .scales { grid-template-columns: 1fr; }
+            select { min-width: 0; width: 100%; }
+            .section-heading { display: block; }
+            .section-heading span { display: block; margin-top: 4px; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <p class="eyebrow">DayDayUp / musique</p>
+            <h1>Les gammes mineures au piano</h1>
+            <p>Choisis un type de gamme mineure pour explorer ses notes, ses doigtés et son mouvement sur le clavier.</p>
+        </header>
+
+        <section class="controls" aria-label="Choix du type de gamme mineure">
+            <label for="minor-type">Type de gamme
+                <select id="minor-type">
+                    <option value="natural">Mineure naturelle</option>
+                    <option value="harmonic">Mineure harmonique</option>
+                    <option value="melodic">Mineure mélodique</option>
+                </select>
+            </label>
+            <p class="source-note" id="type-description"></p>
+        </section>
+
+        <section class="theory" aria-label="Notions essentielles">
+            <article>
+                <h2>Naturelle</h2>
+                <p>La forme de référence, avec les degrés 6 et 7 non altérés.</p>
+            </article>
+            <article>
+                <h2>Harmonique</h2>
+                <p>Le 7e degré est augmenté d’un demi-ton, créant une seconde augmentée.</p>
+            </article>
+            <article>
+                <h2>Mélodique</h2>
+                <p>En montant, les 6e et 7e degrés sont augmentés ; en descendant, on revient à la forme naturelle.</p>
+            </article>
+        </section>
+
+        <div class="section-heading">
+            <h2 id="scale-heading">Les 12 gammes mineures naturelles</h2>
+            <span>Notes sur une octave · doigtés indicatifs</span>
+        </div>
+        <section class="scales" id="scales" aria-label="Liste des gammes mineures"></section>
+
+        <footer>
+            Sources : <a href="https://www.pianoscales.org/minor.html" target="_blank" rel="noopener">naturelles</a> ·
+            <a href="https://www.pianoscales.org/minor-harmonic.html" target="_blank" rel="noopener">harmoniques</a> ·
+            <a href="https://www.pianoscales.org/minor-melodic.html" target="_blank" rel="noopener">mélodiques</a> ·
+            <a href="../../index.html">Retour à l’accueil</a>
+        </footer>
+    </main>
+    <script>
+        const scaleNames = ['A', 'Bb', 'B', 'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab'];
+        const rootMidi = { A: 57, Bb: 58, B: 59, C: 60, Db: 61, D: 62, Eb: 63, E: 64, F: 65, Gb: 66, G: 67, Ab: 68 };
+        const fingering = {
+            A: ['1, 2, 3, 1, 2, 3, 4, 5', '5, 4, 3, 2, 1, 3, 2, 1'],
+            Bb: ['2, 1, 2, 3, 1, 2, 3, 4', '2, 1, 3, 2, 1, 4, 3, 2'],
+            B: ['1, 2, 3, 1, 2, 3, 4, 5', '4, 3, 2, 1, 4, 3, 2, 1'],
+            C: ['1, 2, 3, 1, 2, 3, 4, 5', '5, 4, 3, 2, 1, 3, 2, 1'],
+            Db: ['3, 4, 1, 2, 3, 1, 2, 3', '3, 2, 1, 4, 3, 2, 1, 3'],
+            D: ['1, 2, 3, 1, 2, 3, 4, 5', '5, 4, 3, 2, 1, 3, 2, 1'],
+            Eb: ['3, 1, 2, 3, 4, 1, 2, 3', '2, 1, 4, 3, 2, 1, 3, 2'],
+            E: ['1, 2, 3, 1, 2, 3, 4, 5', '5, 4, 3, 2, 1, 3, 2, 1'],
+            F: ['1, 2, 3, 4, 1, 2, 3, 4', '5, 4, 3, 2, 1, 3, 2, 1'],
+            Gb: ['2, 3, 1, 2, 3, 1, 2, 3', '4, 3, 2, 1, 3, 2, 1, 4'],
+            G: ['1, 2, 3, 1, 2, 3, 4, 5', '5, 4, 3, 2, 1, 3, 2, 1'],
+            Ab: ['3, 4, 1, 2, 3, 1, 2, 3', '3, 2, 1, 3, 2, 1, 4, 3']
+        };
+        const notes = {
+            natural: {
+                A: 'A, B, C, D, E, F, G, A', Bb: 'Bb, C, Db, Eb, F, Gb, Ab, Bb', B: 'B, C#, D, E, F#, G, A, B', C: 'C, D, Eb, F, G, Ab, Bb, C', Db: 'Db, Eb, E, Gb, Ab, A, B, Db', D: 'D, E, F, G, A, Bb, C, D', Eb: 'Eb, F, Gb, Ab, Bb, B, Db, Eb', E: 'E, F#, G, A, B, C, D, E', F: 'F, G, Ab, Bb, C, Db, Eb, F', Gb: 'Gb, Ab, A, B, Db, D, E, Gb', G: 'G, A, Bb, C, D, Eb, F, G', Ab: 'Ab, Bb, B, Db, Eb, E, Gb, Ab'
+            },
+            harmonic: {
+                A: 'A, B, C, D, E, F, G#, A', Bb: 'Bb, C, Db, Eb, F, Gb, A, Bb', B: 'B, C#, D, E, F#, G, A#, B', C: 'C, D, Eb, F, G, Ab, B, C', Db: 'Db, Eb, E, Gb, Ab, A, C, Db', D: 'D, E, F, G, A, Bb, C#, D', Eb: 'Eb, F, Gb, Ab, Bb, B, D, Eb', E: 'E, F#, G, A, B, C, D#, E', F: 'F, G, Ab, Bb, C, Db, E, F', Gb: 'Gb, Ab, A, B, Db, D, F, Gb', G: 'G, A, Bb, C, D, Eb, F#, G', Ab: 'Ab, Bb, B, Db, Eb, E, G, Ab'
+            },
+            melodic: {
+                A: ['A, B, C, D, E, F#, G#, A', 'A, G, F, E, D, C, B, A'], Bb: ['Bb, C, Db, Eb, F, G, A, Bb', 'Bb, Ab, Gb, F, Eb, Db, C, Bb'], B: ['B, C#, D, E, F#, G#, A#, B', 'B, A, G, F#, E, D, C#, B'], C: ['C, D, Eb, F, G, A, B, C', 'C, Bb, Ab, G, F, Eb, D, C'], Db: ['Db, Eb, E, Gb, Ab, Bb, C, Db', 'Db, C, Bb, Ab, Gb, E, Eb, Db'], D: ['D, E, F, G, A, B, C#, D', 'D, C, Bb, A, G, F, E, D'], Eb: ['Eb, F, Gb, Ab, Bb, C, D, Eb', 'Eb, Db, B, Bb, Ab, Gb, F, Eb'], E: ['E, F#, G, A, B, C#, D#, E', 'E, D, C, B, A, G, F#, E'], F: ['F, G, Ab, Bb, C, D, E, F', 'F, Eb, Db, C, Bb, Ab, G, F'], Gb: ['Gb, Ab, A, B, Db, Eb, F, Gb', 'Gb, F, Eb, Db, B, A, Ab, Gb'], G: ['G, A, Bb, C, D, E, F#, G', 'G, F, Eb, D, C, Bb, A, G'], Ab: ['Ab, Bb, B, Db, Eb, F, G, Ab', 'Ab, Gb, E, Eb, Db, B, Bb, Ab']
+            }
+        };
+        const intervals = { natural: [0, 2, 3, 5, 7, 8, 10, 12], harmonic: [0, 2, 3, 5, 7, 8, 11, 12], melodic: [0, 2, 3, 5, 7, 9, 11, 12] };
+        const descriptions = {
+            natural: 'La mineure naturelle est la forme de référence, souvent appelée simplement « gamme mineure ».',
+            harmonic: 'La mineure harmonique augmente le 7e degré d’un demi-ton et crée une seconde augmentée entre les 6e et 7e degrés.',
+            melodic: 'La mineure mélodique augmente les 6e et 7e degrés en montant ; en descendant, elle reprend la forme naturelle.'
+        };
+        const typeSelect = document.getElementById('minor-type');
+        const scales = document.getElementById('scales');
+        const typeDescription = document.getElementById('type-description');
+        const scaleHeading = document.getElementById('scale-heading');
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioContext;
+        let stopPlayback = null;
+        let activeButton = null;
+
+        function imageName(type, key) {
+            if (type === 'natural') return `${key}m.png`;
+            return `minor_${type}_${key}.png`;
+        }
+
+        function playPianoNote(frequency, startTime, duration) {
+            const oscillator = audioContext.createOscillator();
+            const harmonic = audioContext.createOscillator();
+            const filter = audioContext.createBiquadFilter();
+            const gain = audioContext.createGain();
+            const harmonicGain = audioContext.createGain();
+            oscillator.type = 'triangle';
+            oscillator.frequency.value = frequency;
+            harmonic.type = 'sine';
+            harmonic.frequency.value = frequency * 2;
+            harmonicGain.gain.value = 0.12;
+            filter.type = 'lowpass';
+            filter.frequency.value = 2200;
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.48, startTime + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.16, startTime + 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+            oscillator.connect(gain);
+            harmonic.connect(harmonicGain);
+            harmonicGain.connect(gain);
+            gain.connect(filter);
+            filter.connect(audioContext.destination);
+            oscillator.start(startTime);
+            harmonic.start(startTime);
+            oscillator.stop(startTime + duration + 0.03);
+            harmonic.stop(startTime + duration + 0.03);
+        }
+
+        function resetButton(button) {
+            if (!button) return;
+            button.classList.remove('is-playing');
+            button.innerHTML = '<span aria-hidden="true">🔊</span> Écouter la gamme';
+        }
+
+        function playScale(key, type, button) {
+            if (!AudioContext) return;
+            audioContext = audioContext || new AudioContext();
+            audioContext.resume();
+            const sequence = type === 'melodic' ? [...intervals.melodic, 11, 9, 7, 5, 3, 2, 0] : intervals[type];
+            const startTime = audioContext.currentTime + 0.05;
+            const noteDuration = 0.62;
+            sequence.forEach((interval, index) => {
+                const frequency = 440 * Math.pow(2, (rootMidi[key] + interval - 69) / 12);
+                playPianoNote(frequency, startTime + index * noteDuration, 0.78);
+            });
+            button.classList.add('is-playing');
+            button.innerHTML = '<span aria-hidden="true">⏹</span> Arrêter';
+            activeButton = button;
+            const timeout = window.setTimeout(() => { stopPlayback = null; resetButton(button); activeButton = null; }, sequence.length * noteDuration * 1000);
+            stopPlayback = () => {
+                window.clearTimeout(timeout);
+                audioContext.close();
+                audioContext = null;
+                stopPlayback = null;
+                resetButton(activeButton);
+                activeButton = null;
+            };
+        }
+
+        function renderScales() {
+            const type = typeSelect.value;
+            scales.innerHTML = '';
+            typeDescription.textContent = descriptions[type];
+            scaleHeading.textContent = `Les 12 gammes mineures ${type === 'natural' ? 'naturelles' : type === 'harmonic' ? 'harmoniques' : 'mélodiques'}`;
+            scaleNames.forEach((key) => {
+                const card = document.createElement('article');
+                card.className = 'scale-card';
+                const title = `${key} mineur`;
+                const diagramKey = key;
+                const currentNotes = notes[type][key];
+                const notesHtml = type === 'melodic'
+                    ? `<p class="notes"><strong>Montée :</strong> ${currentNotes[0]}</p><p class="notes"><strong>Descente :</strong> ${currentNotes[1]}</p>`
+                    : `<p class="notes"><strong>Notes :</strong> ${currentNotes}</p>`;
+                card.innerHTML = `<h2>${title}</h2><img class="scale-diagram" src="https://www.pianoscales.org/images/${imageName(type, diagramKey)}" width="301" height="95" loading="lazy" alt="Clavier du piano pour la gamme de ${title}">${notesHtml}<dl class="fingering"><div><dt>Main droite :</dt> <dd>${fingering[key][0]}</dd></div><div><dt>Main gauche :</dt> <dd>${fingering[key][1]}</dd></div></dl>`;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'listen-button';
+                button.innerHTML = '<span aria-hidden="true">🔊</span> Écouter la gamme';
+                button.setAttribute('aria-label', `Écouter la gamme ${title} au piano`);
+                if (!AudioContext) {
+                    button.disabled = true;
+                    button.textContent = 'Audio indisponible';
+                } else {
+                    button.addEventListener('click', () => {
+                        if (stopPlayback) { stopPlayback(); return; }
+                        playScale(key, type, button);
+                    });
+                }
+                card.appendChild(button);
+                scales.appendChild(card);
+            });
+        }
+
+        typeSelect.addEventListener('change', () => { if (stopPlayback) stopPlayback(); renderScales(); });
+        renderScales();
+    </script>
+</body>
+</html>

@@ -7,6 +7,33 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    .rich-content { overflow-wrap: anywhere; }
+    .rich-content ul { list-style: disc; padding-left: 1.5rem; }
+    .rich-content ol { list-style: decimal; padding-left: 1.5rem; }
+    .rich-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+    .rich-content th, .rich-content td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+    .speech-button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-left: 0.4rem; border-radius: 9999px; color: #4f46e5; background: #eef2ff; vertical-align: middle; }
+    .speech-button:hover, .speech-button:focus-visible { color: #3730a3; background: #e0e7ff; outline: 2px solid #818cf8; outline-offset: 2px; }
+    #card-container { animation: card-enter 420ms ease both; }
+    @keyframes card-enter {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card-swap { animation: card-swap 280ms ease both; }
+    @keyframes card-swap {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #card-container, .card-swap { animation: none; }
+    }
+    @media (max-width: 480px) {
+      #card-container { padding: 1rem; }
+      #content-type { display: block; width: 100%; margin: 0.35rem 0 0; }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col items-center p-4">
 
@@ -23,12 +50,18 @@
     </div>
 
     <label class="block mb-4 text-sm font-semibold text-slate-600">Type de contenu
-      <select id="content-type" onchange="applyTypeFilter()" class="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+      <select id="content-type" onchange="applyFilters()" class="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
         <option value="all">Tous les types</option>
         <option value="mistakes">Erreurs</option>
         <option value="vocab_fr">Vocabulaire français</option>
         <option value="vocab_en">Vocabulaire anglais</option>
-        <option value="lesson">Leçons</option>
+        <option value="lessons">Leçons</option>
+        <option value="conjugations">Conjugaisons</option>
+      </select>
+    </label>
+    <label class="block mb-4 text-sm font-semibold text-slate-600">Tag
+      <select id="tag-filter" onchange="applyFilters()" class="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+        <option value="">Tous les tags</option>
       </select>
     </label>
 
@@ -42,13 +75,13 @@
           <span id="card-stage" class="text-xs text-slate-400">Stage 0</span>
         </div>
         
-        <div id="card-prompt" class="rich-content text-2xl font-bold text-slate-900 mb-3"></div>
+        <div class="flex items-start gap-2 mb-3"><div id="card-prompt" class="rich-content text-2xl font-bold text-slate-900 flex-1"></div><button id="prompt-speech" type="button" class="speech-button hidden" aria-label="Lire la question" title="Lire la question">🔊</button></div>
         <div id="card-context" class="rich-content text-sm text-slate-500 italic mb-4"></div>
 
         <!-- Solution (Hidden until clicked) -->
         <div id="solution-box" class="hidden mt-4 pt-4 border-t border-slate-100">
           <div class="text-xs font-bold text-emerald-600 mb-1">SOLUTION:</div>
-          <div id="card-solution" class="rich-content text-base text-slate-800 font-medium"></div>
+          <div class="flex items-start gap-2"><div id="card-solution" class="rich-content text-base text-slate-800 font-medium flex-1"></div><button id="solution-speech" type="button" class="speech-button" aria-label="Lire la solution" title="Lire la solution">🔊</button></div>
         </div>
       </div>
 
@@ -82,9 +115,7 @@
   </div>
 
   <script>
-    const SUPABASE_URL = "https://nhvgefuwsafsqcnojkoh.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const db = daydayupDb;
 
     // Ebbinghaus intervals in days: [Stage 0->1d, Stage 1->3d, Stage 2->7d, Stage 3->15d, Stage 4->30d]
     const INTERVALS = [1, 3, 7, 15, 30];
@@ -93,7 +124,22 @@
     let allDueItems = [];
     let currentIndex = 0;
 
+    function nativeLanguageFor(item) { return item.source_table === 'vocab_en' ? 'en-US' : 'fr-FR'; }
+    function speakContent(element, language, button) {
+      if (!('speechSynthesis' in window)) return;
+      if (speechSynthesis.speaking) speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(element.innerText.trim());
+      speech.lang = language;
+      const voices = speechSynthesis.getVoices();
+      speech.voice = voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase()) || voices.find(voice => voice.lang.toLowerCase().startsWith(language.slice(0, 2)));
+      speech.onend = () => { button.textContent = '🔊'; };
+      speech.onerror = () => { button.textContent = '🔊'; };
+      button.textContent = '■';
+      speechSynthesis.speak(speech);
+    }
+
     async function loadDueItems() {
+      if (!await requireAuth()) return;
       const { data, error } = await db
         .from('all_reviews_due')
         .select('*')
@@ -107,14 +153,22 @@
       }
 
       allDueItems = data || [];
-      applyTypeFilter();
+      fillTagOptions();
+      applyFilters();
     }
 
-    function applyTypeFilter() {
+    function fillTagOptions() {
+      const tags = [...new Set(allDueItems.map(item => item.tag).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+      document.getElementById('tag-filter').insertAdjacentHTML('beforeend', tags.map(tag => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`).join(''));
+    }
+
+    function applyFilters() {
       const selectedType = document.getElementById('content-type').value;
+      const selectedTag = document.getElementById('tag-filter').value;
       queue = selectedType === 'all'
         ? allDueItems
         : allDueItems.filter(item => item.source_table === selectedType);
+      queue = selectedTag ? queue.filter(item => item.tag === selectedTag) : queue;
       currentIndex = 0;
       renderCurrentCard();
     }
@@ -142,15 +196,22 @@
       document.getElementById('card-prompt').innerHTML = sanitizeRichText(item.prompt);
       document.getElementById('card-context').innerHTML = sanitizeRichText(item.context || '');
       document.getElementById('card-solution').innerHTML = sanitizeRichText(item.solution);
+      const language = nativeLanguageFor(item);
+      document.getElementById('prompt-speech').onclick = () => speakContent(document.getElementById('card-prompt'), language, document.getElementById('prompt-speech'));
+      document.getElementById('solution-speech').onclick = () => speakContent(document.getElementById('card-solution'), language, document.getElementById('solution-speech'));
 
       // Reset visibilities
       document.getElementById('solution-box').classList.add('hidden');
       document.getElementById('grading-btns').classList.add('hidden');
       document.getElementById('show-answer-btn').classList.remove('hidden');
+      document.getElementById('prompt-speech').classList.remove('hidden');
 
       cardContent.classList.remove('hidden');
       cardActions.classList.remove('hidden');
       emptyView.classList.add('hidden');
+      cardContent.classList.remove('card-swap');
+      void cardContent.offsetWidth;
+      cardContent.classList.add('card-swap');
     }
 
     function revealAnswer() {
@@ -161,6 +222,10 @@
 
     function sanitizeRichText(value) {
       return DOMPurify.sanitize(value || '');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
     async function submitReview(remembered) {
@@ -182,16 +247,16 @@
         nextDate.setDate(nextDate.getDate() + 1); // Repeat tomorrow
       }
 
-      // Update the original source table (mistakes, vocab_en, or vocab_fr)
-      const { error } = await db
-        .from(item.source_table)
-        .update({
-          stage: newStage,
-          next_review_at: nextDate.toISOString(),
-          last_reviewed_at: new Date().toISOString(),
-          is_mastered: isMastered
-        })
-        .eq('id', item.id);
+      const progress = {
+        stage: newStage,
+        next_review_at: nextDate.toISOString(),
+        last_reviewed_at: new Date().toISOString(),
+        is_mastered: isMastered
+      };
+      const update = item.source_table === 'conjugations'
+        ? db.from('user_conjugation_progress').update(progress).eq('verb', item.verb).eq('mood', item.mood).eq('tense', item.tense)
+        : db.from(item.source_table).update(progress).eq('id', item.id);
+      const { error } = await update;
 
       if (error) {
         alert("Error saving progress: " + error.message);
