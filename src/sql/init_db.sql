@@ -26,6 +26,7 @@ create table if not exists vocab_en (
   term text not null,                -- The expression/word
   definition text not null,          -- Meaning/translation
   example text,                      -- Example sentence
+  img text,                          -- Optional image for the vocabulary item
   category text default 'vocab',     -- 'expression' or 'vocab'
   stage int default 0,
   next_review_at timestamptz default now(),
@@ -40,6 +41,7 @@ create table if not exists vocab_fr (
   term text not null,
   definition text not null,
   example text,
+  img text,                          -- Optional image for the vocabulary item
   category text default 'vocab',
   stage int default 0,
   next_review_at timestamptz default now(),
@@ -95,6 +97,7 @@ create or replace view all_reviews_due as
     term as prompt,
     definition as solution,
     example as context,
+    img,
     stage,
     next_review_at
   from vocab_en
@@ -109,6 +112,7 @@ create or replace view all_reviews_due as
     term as prompt,
     definition as solution,
     example as context,
+    img,
     stage,
     next_review_at
   from vocab_fr
@@ -205,3 +209,52 @@ create or replace view all_reviews_due as
   from conjugations
   where is_learning = true and is_mastered = false and next_review_at <= now()
   group by verb, mood, tense;
+
+  -- ==========================================
+-- 1. 创建 vocab_cn 表并开启 RLS 权限
+-- ==========================================
+CREATE TABLE IF NOT EXISTS vocab_cn (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  created_at timestamptz DEFAULT now() NOT NULL,
+  term text NOT NULL,
+  definition text NOT NULL,
+  example text,
+  img text,                          -- 新增的图片列
+  category text DEFAULT 'vocab',
+  stage int DEFAULT 0,
+  next_review_at timestamptz DEFAULT now(),
+  last_reviewed_at timestamptz,
+  is_mastered boolean DEFAULT false
+);
+
+ALTER TABLE vocab_cn ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow all vocab_cn" ON vocab_cn FOR ALL USING (true) WITH CHECK (true);
+
+-- ==========================================
+-- 2. 更新 all_reviews_due 视图，加入 vocab_cn
+-- ==========================================
+CREATE OR REPLACE VIEW all_reviews_due AS
+  SELECT id::text, 'mistakes' AS source_table, category AS tag, question AS prompt, answer AS solution, notes AS context, stage, next_review_at, null::text AS verb, null::text AS mood, null::text AS tense
+  FROM mistakes WHERE is_mastered = false AND next_review_at <= now()
+  UNION ALL
+  SELECT id::text, 'vocab_en' AS source_table, concat('EN: ', category) AS tag, term AS prompt, definition AS solution, example AS context, img, stage, next_review_at, null::text AS verb, null::text AS mood, null::text AS tense
+  FROM vocab_en WHERE is_mastered = false AND next_review_at <= now()
+  UNION ALL
+  SELECT id::text, 'vocab_fr' AS source_table, concat('FR: ', category) AS tag, term AS prompt, definition AS solution, example AS context, img, stage, next_review_at, null::text AS verb, null::text AS mood, null::text AS tense
+  FROM vocab_fr WHERE is_mastered = false AND next_review_at <= now()
+  UNION ALL
+  SELECT id::text, 'vocab_cn' AS source_table, concat('CN: ', category) AS tag, term AS prompt, definition AS solution, example AS context, stage, next_review_at, null::text AS verb, null::text AS mood, null::text AS tense
+  FROM vocab_cn WHERE is_mastered = false AND next_review_at <= now()
+  UNION ALL
+  SELECT id::text, 'lessons' AS source_table, concat(category, ' : ', sub_category) AS tag, lesson AS prompt, exercise AS solution, notes AS context, stage, next_review_at, null::text AS verb, null::text AS mood, null::text AS tense
+  FROM lessons WHERE is_mastered = false AND next_review_at <= now()
+  UNION ALL
+  SELECT min(id)::text, 'conjugations' AS source_table, concat('Conjugaison : ', verb) AS tag,
+    concat(verb, ' · ', mood, ' · ', tense) AS prompt,
+    string_agg(concat(case person when '1s' then 'je' when '2s' then 'tu' when '3s' then 'il / elle' when '1p' then 'nous' when '2p' then 'vous' when '3p' then 'ils / elles' else '' end, case when person is not null then ' ' else '' end, conjugation), ' · ' order by id) AS solution,
+    string_agg(notes, ' · ' order by id) filter (where notes is not null) AS context,
+    min(stage) AS stage, min(next_review_at) AS next_review_at, verb, mood, tense
+  FROM conjugations
+  WHERE is_learning = true AND is_mastered = false AND next_review_at <= now()
+  GROUP BY verb, mood, tense;
+

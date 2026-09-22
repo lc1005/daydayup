@@ -55,6 +55,7 @@
         <option value="mistakes">Erreurs</option>
         <option value="vocab_fr">Vocabulaire français</option>
         <option value="vocab_en">Vocabulaire anglais</option>
+        <option value="vocab_cn">Vocabulaire chinois</option>
         <option value="lessons">Leçons</option>
         <option value="conjugations">Conjugaisons</option>
       </select>
@@ -82,6 +83,7 @@
         <div id="solution-box" class="hidden mt-4 pt-4 border-t border-slate-100">
           <div class="text-xs font-bold text-emerald-600 mb-1">SOLUTION:</div>
           <div class="flex items-start gap-2"><div id="card-solution" class="rich-content text-base text-slate-800 font-medium flex-1"></div><button id="solution-speech" type="button" class="speech-button" aria-label="Lire la solution" title="Lire la solution">🔊</button></div>
+          <img id="card-image" class="mt-3 hidden max-h-56 rounded-lg border border-slate-200 bg-slate-50 object-contain" alt="Illustration du vocabulaire" loading="lazy" />
         </div>
       </div>
 
@@ -124,14 +126,23 @@
     let allDueItems = [];
     let currentIndex = 0;
 
-    function nativeLanguageFor(item) { return item.source_table === 'vocab_en' ? 'en-US' : 'fr-FR'; }
+    function nativeLanguageFor(item) {
+      if (item.source_table === 'vocab_en') return 'en-US';
+      if (item.source_table === 'vocab_cn') return 'zh-CN';
+      return 'fr-FR';
+    }
+    function findVoice(language) {
+      const voices = speechSynthesis.getVoices();
+      const normalizedLanguage = language.toLowerCase();
+      return voices.find(voice => voice.lang.toLowerCase() === normalizedLanguage)
+        || voices.find(voice => voice.lang.toLowerCase().startsWith(normalizedLanguage.slice(0, 2)));
+    }
     function speakContent(element, language, button) {
       if (!('speechSynthesis' in window)) return;
       if (speechSynthesis.speaking) speechSynthesis.cancel();
       const speech = new SpeechSynthesisUtterance(element.innerText.trim());
       speech.lang = language;
-      const voices = speechSynthesis.getVoices();
-      speech.voice = voices.find(voice => voice.lang.toLowerCase() === language.toLowerCase()) || voices.find(voice => voice.lang.toLowerCase().startsWith(language.slice(0, 2)));
+      speech.voice = findVoice(language);
       speech.onend = () => { button.textContent = '🔊'; };
       speech.onerror = () => { button.textContent = '🔊'; };
       button.textContent = '■';
@@ -196,6 +207,9 @@
       document.getElementById('card-prompt').innerHTML = sanitizeRichText(item.prompt);
       document.getElementById('card-context').innerHTML = sanitizeRichText(item.context || '');
       document.getElementById('card-solution').innerHTML = sanitizeRichText(item.solution);
+      const cardImage = document.getElementById('card-image');
+      cardImage.classList.toggle('hidden', !item.img);
+      if (item.img) cardImage.src = item.img;
       const language = nativeLanguageFor(item);
       document.getElementById('prompt-speech').onclick = () => speakContent(document.getElementById('card-prompt'), language, document.getElementById('prompt-speech'));
       document.getElementById('solution-speech').onclick = () => speakContent(document.getElementById('card-solution'), language, document.getElementById('solution-speech'));
