@@ -31,10 +31,11 @@
         }
 
         main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
-        header { margin-bottom: 28px; padding: clamp(24px, 5vw, 44px); color: #fff; background: var(--teal); border: 4px solid var(--teal-dark); border-radius: 28px; box-shadow: var(--shadow); }
+        .music-page-title { margin-bottom: 28px; padding: 8px 0 4px; }
         .eyebrow { margin: 0 0 10px; color: #d9ffff; font-size: .85rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
         h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: .95; }
-        header p:last-child { max-width: 760px; margin: 20px 0 0; color: #eaffff; line-height: 1.6; }
+        .music-page-title h1 { color: var(--teal-dark); }
+        .music-page-title p { max-width: 760px; margin: 20px 0 0; color: var(--muted); line-height: 1.6; }
         .controls { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 #e2e5ec; }
         .controls label { display: grid; gap: 7px; color: var(--teal-dark); font-weight: 800; }
         select { min-width: 280px; padding: 10px 12px; color: var(--ink); font: inherit; font-weight: 700; background: #f7fbfb; border: 2px solid #b9e6df; border-radius: 8px; }
@@ -72,7 +73,6 @@
 
         @media (max-width: 500px) {
             main { width: min(100% - 20px, 1120px); padding-top: 18px; }
-            header { border-radius: 22px; }
             .theory, .scales { grid-template-columns: 1fr; }
             select { min-width: 0; width: 100%; }
             .section-heading { display: block; }
@@ -82,11 +82,10 @@
 </head>
 <body>
     <main>
-        <header>
-            <p class="eyebrow">DayDayUp / musique</p>
+        <section class="music-page-title">
             <h1>Les gammes mineures au piano</h1>
             <p>Choisis un type de gamme mineure pour explorer ses notes, ses doigtés et son mouvement sur le clavier.</p>
-        </header>
+        </section>
 
         <section class="controls" aria-label="Choix du type de gamme mineure">
             <label for="minor-type">Type de gamme
@@ -271,5 +270,6 @@
         typeSelect.addEventListener('change', () => { if (stopPlayback) stopPlayback(); renderScales(); });
         renderScales();
     </script>
+    <script src="../utils/site-header.js"></script>
 </body>
 </html>

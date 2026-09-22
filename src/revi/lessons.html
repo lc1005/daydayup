@@ -12,11 +12,19 @@
   <script src="auth.js"></script>
   <style>
     .rich-editor { min-height: 150px; background: #fff; }
-    .ql-toolbar.ql-snow { border-color: #cbd5e1; border-radius: .5rem .5rem 0 0; }
+    .ql-toolbar.ql-snow { position: relative; border-color: #cbd5e1; border-radius: .5rem .5rem 0 0; }
     .ql-container.ql-snow { min-height: 150px; border-color: #cbd5e1; border-radius: 0 0 .5rem .5rem; font-size: .875rem; }
+    .ql-toolbar .ql-insertTable { width: auto; padding: 3px 5px; }
+    .ql-toolbar .ql-insertTable::before { content: '▦'; font-size: 1rem; }
+    .table-picker { position: fixed; z-index: 100; display: grid; grid-template-columns: repeat(10, 22px); gap: 3px; padding: 8px; background: #fff; border: 1px solid #64748b; border-radius: 6px; box-shadow: 0 8px 18px rgba(15, 23, 42, .2); }
+    .table-picker button { display: block; width: 22px; height: 22px; padding: 0; border: 1px solid #64748b; border-radius: 2px; background: #e2e8f0; cursor: pointer; }
+    .table-picker button.is-selected, .table-picker button:hover { background: #c7d2fe; border-color: #4f46e5; }
+    .table-picker-label { grid-column: 1 / -1; color: #475569; font-size: .7rem; text-align: center; }
     .rich-content { overflow-wrap: anywhere; }
     .rich-content ul { list-style: disc; padding-left: 1.5rem; }
     .rich-content ol { list-style: decimal; padding-left: 1.5rem; }
+    .rich-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+    .rich-content th, .rich-content td { border: 1px solid #cbd5e1; padding: .45rem .65rem; text-align: left; }
     .rich-content img { max-width: 100%; height: auto; }
     .lesson-card { animation: card-enter 420ms ease both; }
     #lessonModal > div { max-height: calc(100dvh - 2rem); overflow-y: auto; }
@@ -68,7 +76,7 @@
     const db = daydayupDb;
     const CATEGORIES = {
       francais: { label: 'Français', subtypes: { ortho: 'Orthographe', grammaire: 'Grammaire', voca: 'Vocabulaire' } },
-      math: { label: 'Mathématiques', subtypes: { numeration: 'Numération', calcul: 'Calcul', geometrie: 'Géométrie' } },
+      math: { label: 'Mathématiques', subtypes: { numeration: 'Numération', calcul: 'Calcul', geometrie: 'Géométrie', mesure: 'Mesure' } },
       anglais: { label: 'Anglais', subtypes: { grammaire: 'Grammaire' } },
       histoire: { label: 'Histoire', subtypes: {} },
       geographie: { label: 'Géographie', subtypes: {} }
@@ -90,9 +98,10 @@
 
     async function init() {
       if (!await requireAuth()) return;
-      const toolbar = [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'image', 'clean']];
-      lessonEditor = new Quill('#addLesson', { theme: 'snow', placeholder: 'Saisir la leçon...', modules: { toolbar } });
-      exerciseEditor = new Quill('#addExercise', { theme: 'snow', placeholder: 'Saisir l’exercice...', modules: { toolbar } });
+      const toolbar = [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'image', 'clean', 'insertTable']];
+      const modules = { toolbar: { container: toolbar, handlers: { insertTable: function () { showTablePicker(this.quill, this.container); } } }, table: true };
+      lessonEditor = new Quill('#addLesson', { theme: 'snow', placeholder: 'Saisir la leçon...', modules });
+      exerciseEditor = new Quill('#addExercise', { theme: 'snow', placeholder: 'Saisir l’exercice...', modules });
       initOptions();
       await fetchLessons();
     }
@@ -146,10 +155,48 @@
     function toggleModal(show) { document.getElementById('lessonModal').classList.toggle('hidden', !show); if (!show) { editingId = null; document.getElementById('modalTitle').innerText = 'Ajouter une leçon'; document.getElementById('saveBtn').innerText = 'Enregistrer'; } }
     function resetForm() { document.getElementById('lessonForm').reset(); lessonEditor.setContents([]); exerciseEditor.setContents([]); onModalCategoryChange(); }
     function normalizeTags(value) { return value.trim().split(/\s+/).filter(Boolean).join(' '); }
+    function showTablePicker(quill, toolbar) {
+      document.querySelectorAll('.table-picker').forEach(picker => picker.remove());
+      const picker = document.createElement('div');
+      picker.className = 'table-picker';
+      picker.innerHTML = '<span class="table-picker-label">Choisir les dimensions</span>';
+      for (let row = 1; row <= 8; row += 1) {
+        for (let column = 1; column <= 10; column += 1) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.title = `${row} ligne${row > 1 ? 's' : ''} × ${column} colonne${column > 1 ? 's' : ''}`;
+          cell.setAttribute('aria-label', cell.title);
+          cell.dataset.row = row;
+          cell.dataset.column = column;
+          cell.addEventListener('mouseenter', () => highlightTablePicker(picker, row, column));
+          cell.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); insertTable(quill, row, column); picker.remove(); });
+          picker.appendChild(cell);
+        }
+      }
+      const button = toolbar.querySelector('.ql-insertTable');
+      const bounds = button.getBoundingClientRect();
+      picker.style.left = `${Math.min(bounds.left, window.innerWidth - picker.offsetWidth - 12)}px`;
+      picker.style.top = `${Math.min(bounds.bottom + 6, window.innerHeight - picker.offsetHeight - 12)}px`;
+      document.body.appendChild(picker);
+      const closePicker = event => { if (!picker.contains(event.target) && event.target !== button) { picker.remove(); document.removeEventListener('click', closePicker); } };
+      document.addEventListener('click', closePicker);
+    }
+    function highlightTablePicker(picker, rows, columns) {
+      picker.querySelector('.table-picker-label').textContent = `${rows} × ${columns}`;
+      picker.querySelectorAll('button').forEach(cell => { cell.classList.toggle('is-selected', Number(cell.dataset.row) <= rows && Number(cell.dataset.column) <= columns); });
+    }
+    function insertTable(quill, rows, columns) {
+      const table = quill.getModule('table');
+      if (table && typeof table.insertTable === 'function') { table.insertTable(rows, columns); return; }
+      const selection = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
+      const cells = Array.from({ length: rows }, () => `<tr>${'<td><br></td>'.repeat(columns)}</tr>`).join('');
+      quill.clipboard.dangerouslyPasteHTML(selection.index, `<table><tbody>${cells}</tbody></table><p><br></p>`, 'user');
+    }
     function stripHtml(value) { const node = document.createElement('div'); node.innerHTML = value || ''; return node.textContent || ''; }
     function sanitize(value) { return DOMPurify.sanitize(value || ''); }
     function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
     window.onload = init;
   </script>
+  <script src="../utils/site-header.js"></script>
 </body>
 </html>

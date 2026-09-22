@@ -212,6 +212,9 @@
         .music a { background: #fff7df; border-color: #f1d78c; }
         .music .icon { background: #dff5ff; }
         .music .arrow { color: #d18a00; }
+        .chinese a { background: #fff0ed; border-color: #f2c4ba; }
+        .chinese .icon { background: #ffe0da; }
+        .chinese .arrow { color: var(--coral); }
 
         @media (max-width: 760px) {
             main { padding-top: 18px; }
@@ -316,9 +319,19 @@
             </a>
         </nav>
 
+        <div class="section-heading"><h2>中文</h2><span>1 jeu éducatif</span></div>
+        <nav class="pages chinese" aria-label="Ressource chinoise">
+            <a href="src/zhcn/chinese_charc.html">
+                <span class="icon" aria-hidden="true">🀄</span>
+                <span class="number">01</span>
+                <span class="title">Aventure en forêt des caractères chinois</span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+        </nav>
+
         <div class="section-heading"><h2>📁 Ressources</h2><span>1 fichier à télécharger</span></div>
         <nav class="pages music" aria-label="Ressources à télécharger">
-            <a href="download.html">
+            <a href="src/utils/download.html">
                 <span class="icon" aria-hidden="true">⬇️</span>
                 <span class="number">01</span>
                 <span class="title">Voir, télécharger ou imprimer les fichiers</span>
@@ -421,5 +434,6 @@
         loadWeather();
         loadAuthStatus();
     </script>
+    <script src="src/utils/site-header.js"></script>
 </body>
 </html>

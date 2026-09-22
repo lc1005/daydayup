@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>字宝宝森林大冒险</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #a8ede1 0%, #fed6e3 100%);
+            background-color: #e0f7fa;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 450px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            color: #ff6f61;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .home-link {
+            display: inline-block;
+            margin-bottom: 14px;
+            color: #00838f;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .home-link:hover, .home-link:focus-visible {
+            text-decoration: underline;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .score-board {
+            font-size: 16px;
+            color: #2e7d32;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: #e8f5e9;
+            padding: 8px;
+            border-radius: 10px;
+        }
+        .card-box {
+            background: #fff8e1;
+            border: 3px dashed #ffa000;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .clue-text {
+            font-size: 16px;
+            color: #333;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        .clue-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .voice-btn {
+            display: inline-grid;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            place-items: center;
+            color: #ffffff;
+            background: #00838f;
+            border: 0;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #005f68;
+        }
+        .voice-btn:hover, .voice-btn:focus-visible {
+            background: #006b75;
+            outline: 3px solid #80deea;
+            outline-offset: 2px;
+        }
+        .voice-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 0 0 #005f68;
+        }
+        .pinyin {
+            font-size: 14px;
+            color: #00838f;
+            font-weight: bold;
+        }
+        .feedback-text {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 13px;
+            font-weight: normal;
+            color: #555;
+        }
+        .feedback .voice-btn {
+            width: 34px;
+            height: 34px;
+            margin-left: 6px;
+            font-size: 16px;
+            vertical-align: middle;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .option-btn {
+            background: #4fc3f7;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #0288d1;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+        .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #0288d1;
+        }
+        .feedback {
+            font-size: 16px;
+            font-weight: bold;
+            min-height: 30px;
+            margin-bottom: 15px;
+        }
+        .next-btn {
+            background: #66bb6a;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #388e3c;
+            cursor: pointer;
+            display: none;
+            width: 100%;
+        }
+        .next-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #388e3c;
+        }
+        .restart-btn {
+            background: #ff7043;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌲 字宝宝森林大冒险 🌲</h1>
+    <a class="home-link" href="../../index.html">← Retour à l'accueil</a>
+    <div class="subtitle">7-8岁趣味认字小游戏（部编版一年级上册）</div>
+    
+    <div class="score-board" id="scoreBoard">已闯关：0 / 8</div>
+
+    <div class="card-box" id="cardBox">
+        <div class="clue-row">
+            <div class="clue-text" id="clueText">点击下方“开始冒险”按钮！</div>
+            <button class="voice-btn" id="clueVoiceBtn" type="button" aria-label="听谜面" title="听谜面">🔊</button>
+        </div>
+        <div class="pinyin" id="pinyinText"></div>
+    </div>
+
+    <div class="options-grid" id="optionsGrid">
+        <button class="option-btn" onclick="startGame()" style="grid-column: span 2; background: #ffca28; color: #5d4037; box-shadow: 0 4px 0 #ffa000;">🚀 开始冒险</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">下一关 ➡️</button>
+    <button class="restart-btn" id="restartBtn" onclick="startGame()">🔄 再玩一次</button>
+</div>
+
+<script>
+    const questions = [
+        {
+            word: "芽",
+            pinyin: "yá",
+            clue: "🌱 谜面：春天里植物长出的第一颗尖尖小牙齿，顶破泥土钻出来了，是什么字？",
+            options: ["芽", "牙", "及", "吸"],
+            explanation: "答对啦！上面是草字头，下面是牙，小嫩芽就像植物长出的第一颗小牙齿！"
+        },
+        {
+            word: "穿",
+            pinyin: "chuān",
+            clue: "👕 谜面：古时候人们把兽皮戳个洞钻过去，现在的“穿衣服、穿鞋子”用的是哪个字？",
+            options: ["穿", "极", "讨", "级"],
+            explanation: "真棒！上面是洞穴的穴，下面像牙齿一样戳过去，身体钻进衣服里就是‘穿’。"
+        },
+        {
+            word: "吸",
+            pinyin: "xī",
+            clue: "🧃 谜面：用嘴巴把外面的果汁或空气‘拉进来’，是什么字？",
+            options: ["吸", "呀", "及", "鸦"],
+            explanation: "答对了！左边是口，右边是及，用嘴巴往里吸气或吸果汁。"
+        },
+        {
+            word: "级",
+            pinyin: "jí",
+            clue: "🏫 谜面：把丝线一层层缠绕起来，变成一级一级的台阶。你在学校上一年（   ），用哪个字？",
+            options: ["级", "极", "牙", "芽"],
+            explanation: "太棒了！左边是绞丝旁，右边是及，代表台阶或年级。"
+        },
+        {
+            word: "牙",
+            pinyin: "yá",
+            clue: "🦷 谜面：藏在我们嘴巴里，长得整整齐齐、用来咬东西硬硬的东西是？",
+            options: ["牙", "芽", "穿", "讨"],
+            explanation: "答对啦！这就是我们每天要认真刷的‘牙’字。"
+        },
+        {
+            word: "鸦",
+            pinyin: "yā",
+            clue: "🐦 谜面：森林里长着一身黑羽毛、非常聪明的鸟，它是乌（   ）？",
+            options: ["鸦", "呀", "极", "吸"],
+            explanation: "真聪明！左边是鸟，右边是牙，合起来就是黑色的乌鸦。"
+        },
+        {
+            word: "极",
+            pinyin: "jí",
+            clue: "🌲 谜面：一棵树最高、最顶端的地方，或者好（   ）了的‘极’，是什么字？",
+            options: ["极", "级", "及", "穿"],
+            explanation: "答对啦！左边木字旁，右边及，代表顶端或最高点。"
+        },
+        {
+            word: "讨",
+            pinyin: "tǎo",
+            clue: "💬 谜面：用嘴巴跟别人说好话、评理，或者‘讨人喜欢’的（   ）？",
+            options: ["讨", "呀", "吸", "芽"],
+            explanation: "闯关成功！左边口字旁，右边寸，代表讨论或讨人喜欢。"
+        }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function speakText(text) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-CN';
+        utterance.rate = 0.82;
+        utterance.pitch = 1.05;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function setVoiceButton(button, text) {
+        button.onclick = () => speakText(text);
+    }
+
+    function startGame() {
+        currentIndex = 0;
+        score = 0;
+        document.getElementById("restartBtn").style.display = "none";
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answered = false;
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("nextBtn").style.display = "none";
+        
+        const q = questions[currentIndex];
+        document.getElementById("scoreBoard").innerText = `当前闯关：第 ${currentIndex + 1} 关 / 共 8 关`;
+        document.getElementById("clueText").innerText = q.clue;
+        document.getElementById("pinyinText").innerText = `(拼音提示: ${q.pinyin})`;
+        setVoiceButton(document.getElementById("clueVoiceBtn"), `${q.clue} 拼音提示：${q.pinyin}`);
+
+        // 随机打乱选项顺序
+        let shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+        
+        let grid = document.getElementById("optionsGrid");
+        grid.innerHTML = "";
+        shuffledOptions.forEach(opt => {
+            let btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, q.word, q.explanation);
+            grid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct, explanation) {
+        if (answered) return;
+        answered = true;
+
+        let feedback = document.getElementById("feedback");
+        const feedbackText = `${explanation} 正确答案是${correct}。`;
+        if (selected === correct) {
+            score++;
+            feedback.style.color = "#2e7d32";
+            feedback.innerHTML = `🎉 太棒了！答对啦！<br><span class="feedback-text">${explanation}</span><button class="voice-btn" id="feedbackVoiceBtn" type="button" aria-label="听解释" title="听解释">🔊</button>`;
+        } else {
+            feedback.style.color = "#c62828";
+            feedback.innerHTML = `❌ 哎呀选错了，正确答案是【${correct}】。<br><span class="feedback-text">${explanation}</span><button class="voice-btn" id="feedbackVoiceBtn" type="button" aria-label="听解释" title="听解释">🔊</button>`;
+        }
+        setVoiceButton(document.getElementById("feedbackVoiceBtn"), feedbackText);
+
+        if (currentIndex < questions.length - 1) {
+            document.getElementById("nextBtn").style.display = "block";
+        } else {
+            document.getElementById("feedback").innerHTML += `<br><br>🌟 恭喜你通关全部森林大冒险！共答对 ${score}/8 题！`;
+            document.getElementById("restartBtn").style.display = "block";
+        }
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        loadQuestion();
+    }
+
+    setVoiceButton(document.getElementById("clueVoiceBtn"), "点击下方开始冒险按钮！");
+</script>
+
+<script src="../utils/site-header.js"></script>
+</body>
+</html>

@@ -92,7 +92,7 @@
             <p class="eyebrow">DayDayUp / ressources</p>
             <h1>Télécharger et imprimer.</h1>
             <p class="intro">Retrouvez ici les fichiers déposés dans le dossier ressources, avec un accès rapide à la consultation, au téléchargement et à l’impression.</p>
-            <a class="back-link" href="index.html">← Retour à l’accueil</a>
+            <a class="back-link" href="../../index.html">← Retour à l’accueil</a>
         </header>
 
         <div class="section-heading">
@@ -105,7 +105,7 @@
     </main>
     <script>
         const files = [
-            { name: 'conjugaison_empty.pdf', path: 'src/ress/conjugaison_empty.pdf', type: 'PDF' }
+            { name: 'conjugaison_empty.pdf', path: '../ress/conjugaison_empty.pdf', type: 'PDF' }
         ];
         const fileList = document.getElementById('file-list');
         const fileCount = document.getElementById('file-count');
@@ -136,5 +136,6 @@
             button.addEventListener('click', () => printFile(button.dataset.print));
         });
     </script>
+    <script src="../utils/site-header.js"></script>
 </body>
 </html>

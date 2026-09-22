@@ -168,5 +168,6 @@
     function pronounFor(row) { const pronoun = personLabels[row.person] || ''; return row.person === '1s' && /^[aeiouyàâäéèêëîïôöùûüh]/i.test(row.conjugation || '') ? "j'" : pronoun; }
     load();
   </script>
+  <script src="../utils/site-header.js"></script>
 </body>
 </html>
