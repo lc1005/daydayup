@@ -28,9 +28,13 @@
     .rich-content img { max-width: 100%; height: auto; }
     .lesson-card { animation: card-enter 420ms ease both; }
     #lessonModal > div { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    @media (min-width: 641px) {
+      #lessonModal > div { display: flex; flex-direction: column; width: min(100%, 48rem); height: min(80vh, 48rem); min-height: 24rem; max-width: calc(100vw - 2rem); overflow: hidden; resize: both; }
+      #lessonModal form { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
+    }
     @keyframes card-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @media (prefers-reduced-motion: reduce) { .lesson-card { animation: none; } }
-    @media (max-width: 640px) { body { padding: 1rem; } #lessonModal { align-items: flex-start; overflow-y: auto; padding: 1rem; } #lessonModal > div { margin: auto 0; padding: 1rem; } }
+    @media (max-width: 640px) { body { padding: 1rem; } #lessonModal { align-items: flex-start; overflow-y: auto; padding: 1rem; } #lessonModal > div { margin: auto 0; padding: 1rem; max-height: none; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-8">
@@ -56,7 +60,7 @@
     <div id="lessonList" class="space-y-4"></div>
   </main>
 
-  <div id="lessonModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+  <div id="lessonModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden flex items-center justify-center p-4 z-[1100]">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
       <h2 id="modalTitle" class="text-xl font-bold mb-4 text-slate-900">Ajouter une leçon</h2>
       <form id="lessonForm" onsubmit="handleSave(event)" class="space-y-4">
@@ -98,7 +102,8 @@
 
     async function init() {
       if (!await requireAuth()) return;
-      const toolbar = [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'image', 'clean', 'insertTable']];
+      const highlighterColors = ['#fff59d', '#ffd180', '#ffab91', '#b9f6ca', '#80deea', '#b39ddb'];
+      const toolbar = [[{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ background: highlighterColors }], [{ list: 'ordered' }, { list: 'bullet' }], [{ color: [] }, { background: [] }], ['link', 'image', 'clean', 'insertTable']];
       const modules = { toolbar: { container: toolbar, handlers: { insertTable: function () { showTablePicker(this.quill, this.container); } } }, table: true };
       lessonEditor = new Quill('#addLesson', { theme: 'snow', placeholder: 'Saisir la leçon...', modules });
       exerciseEditor = new Quill('#addExercise', { theme: 'snow', placeholder: 'Saisir l’exercice...', modules });

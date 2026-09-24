@@ -30,6 +30,10 @@
     @media (prefers-reduced-motion: reduce) { .review-item { animation: none; } }
     #editModal { overflow-y: auto; }
     #editModal > div { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+    @media (min-width: 641px) {
+      #editModal > div { display: flex; flex-direction: column; width: min(100%, 48rem); height: min(80vh, 48rem); min-height: 24rem; max-width: calc(100vw - 2rem); overflow: hidden; resize: both; }
+      #editModal form { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.25rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 p-4 text-slate-800 md:p-8">
@@ -68,7 +72,7 @@
     <section id="items" class="grid gap-3" aria-live="polite"></section>
   </main>
 
-  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div id="editModal" class="fixed inset-0 z-[1100] hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
       <div class="mb-4 flex items-start justify-between gap-4">
         <div>
@@ -119,7 +123,7 @@
 
     async function loadItems() {
       if (!await requireAuth()) return;
-      const { data, error } = await db.from('all_reviews_due').select('*').order('next_review_at', { ascending: true });
+      const { data, error } = await db.from('all_reviews_due').select('*').order('stage', { ascending: false }).order('next_review_at', { ascending: true });
       if (error) {
         document.getElementById('status').textContent = 'Échec du chargement : ' + error.message;
         return;
@@ -249,7 +253,9 @@
     function getEditorContent(editor) { return DOMPurify.sanitize(editor.root.innerHTML); }
     function escapeHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
     function initEditors() {
-      const modules = { toolbar: [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'image', 'clean']] };
+      const highlighterColors = ['#fff59d', '#ffd180', '#ffab91', '#b9f6ca', '#80deea', '#b39ddb'];
+      const toolbar = [[{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ background: highlighterColors }], [{ list: 'ordered' }, { list: 'bullet' }], [{ color: [] }, { background: [] }], ['link', 'image', 'clean']];
+      const modules = { toolbar };
       promptEditor = new Quill('#editPrompt', { theme: 'snow', modules });
       solutionEditor = new Quill('#editSolution', { theme: 'snow', modules });
       contextEditor = new Quill('#editContext', { theme: 'snow', modules });

@@ -77,7 +77,7 @@
         </div>
         
         <div class="flex items-start gap-2 mb-3"><div id="card-prompt" class="rich-content text-2xl font-bold text-slate-900 flex-1"></div><button id="prompt-speech" type="button" class="speech-button hidden" aria-label="Lire la question" title="Lire la question">🔊</button></div>
-        <div id="card-context" class="rich-content text-sm text-slate-500 italic mb-4"></div>
+        <div class="flex items-start gap-2 mb-4"><div id="card-context" class="rich-content text-sm text-slate-500 italic flex-1"></div><button id="context-speech" type="button" class="speech-button hidden" aria-label="Lire le contexte" title="Lire le contexte">🔊</button></div>
 
         <!-- Solution (Hidden until clicked) -->
         <div id="solution-box" class="hidden mt-4 pt-4 border-t border-slate-100">
@@ -154,6 +154,7 @@
       const { data, error } = await db
         .from('all_reviews_due')
         .select('*')
+        .order('stage', { ascending: false })
         .order('next_review_at', { ascending: true });
 
       document.getElementById('loading').classList.add('hidden');
@@ -212,6 +213,9 @@
       if (item.img) cardImage.src = item.img;
       const language = nativeLanguageFor(item);
       document.getElementById('prompt-speech').onclick = () => speakContent(document.getElementById('card-prompt'), language, document.getElementById('prompt-speech'));
+      const contextSpeech = document.getElementById('context-speech');
+      contextSpeech.onclick = () => speakContent(document.getElementById('card-context'), language, contextSpeech);
+      contextSpeech.classList.toggle('hidden', !toPlainText(item.context || '').trim());
       document.getElementById('solution-speech').onclick = () => speakContent(document.getElementById('card-solution'), language, document.getElementById('solution-speech'));
 
       // Reset visibilities
@@ -236,6 +240,12 @@
 
     function sanitizeRichText(value) {
       return DOMPurify.sanitize(value || '');
+    }
+
+    function toPlainText(value) {
+      const node = document.createElement('div');
+      node.innerHTML = value || '';
+      return node.textContent || '';
     }
 
     function escapeHtml(value) {
