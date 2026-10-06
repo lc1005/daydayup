@@ -108,6 +108,50 @@
         .auth-link { color: #fff; background: rgba(8, 116, 119, .72); text-decoration: none; }
         .auth-link:hover, .auth-link:focus-visible { background: #075d60; outline: 2px solid #eaffff; outline-offset: 2px; }
 
+        .journal-link {
+            position: relative;
+            gap: 8px;
+            color: #fff;
+            background: linear-gradient(135deg, #f26b5e, #d94f62);
+            border-color: rgba(255, 255, 255, .8);
+            box-shadow: 0 5px 0 #b83d50, 0 9px 18px rgba(184, 61, 80, .2);
+            text-decoration: none;
+            transition: transform 160ms ease, box-shadow 160ms ease;
+        }
+
+        .journal-link::before { content: "✍️"; font-size: 1rem; }
+        .journal-link::after {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            left: 50%;
+            z-index: 2;
+            width: max-content;
+            max-width: 220px;
+            padding: 8px 11px;
+            color: #243047;
+            background: #fffdf8;
+            border: 1px solid #f2c4ba;
+            border-radius: 9px;
+            box-shadow: 0 8px 18px rgba(52, 65, 96, .18);
+            content: attr(data-tooltip);
+            font-size: .78rem;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 5px);
+            transition: opacity 140ms ease, transform 140ms ease;
+        }
+
+        .journal-link:hover, .journal-link:focus-visible {
+            color: #fff;
+            background: linear-gradient(135deg, #f87b68, #df5a6d);
+            box-shadow: 0 3px 0 #b83d50, 0 8px 18px rgba(184, 61, 80, .24);
+            outline: 2px solid #fff1c9;
+            outline-offset: 3px;
+            transform: translateY(2px);
+        }
+
+        .journal-link:hover::after, .journal-link:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
         .intro {
             position: relative;
             z-index: 1;
@@ -215,6 +259,9 @@
         .chinese a { background: #fff0ed; border-color: #f2c4ba; }
         .chinese .icon { background: #ffe0da; }
         .chinese .arrow { color: var(--coral); }
+        .family-rewards a { background: linear-gradient(135deg, #fff0f7, #fbf8ff); border-color: #f2c4df; }
+        .family-rewards .icon { background: #ffe0ef; }
+        .family-rewards .arrow { color: #d84e93; }
 
         @media (max-width: 760px) {
             main { padding-top: 18px; }
@@ -246,7 +293,7 @@
                 <h1>Apprendre, revoir, progresser.</h1>
                 <p class="intro">Un espace simple pour explorer l’histoire, consolider le vocabulaire et retrouver les notions à revoir.</p>
                 <div class="header-tools" aria-label="Informations du jour">
-                    <span id="date-time" class="status-item">Chargement de la date...</span>
+                    <a id="date-time" class="status-item journal-link" href="src/revi/diary.html" data-tooltip="Wanna journal? ✍️" aria-label="Ouvrir le journal du jour">Chargement de la date...</a>
                     <span id="weather" class="status-item">Météo : chargement...</span>
                     <button id="auth-status" class="auth-link" type="button">Se connecter</button>
                 </div>
@@ -273,7 +320,7 @@
                 <span class="title">Leçons et exercices</span>
                 <span class="arrow" aria-hidden="true">→</span>
                 </a>
-            <a href="src/revi/upload_vocab_fr.html">
+            <a href="src/revi/upload_vocab.html">
                     <span class="icon" aria-hidden="true">📥</span>
                     <span class="number">04</span>
                     <span class="title">Importer du vocabulaire</span>
@@ -303,6 +350,22 @@
                         <span class="title">English dictionary</span>
                         <span class="arrow" aria-hidden="true">→</span>
                     </a>
+        </nav>
+
+        <div class="section-heading"><h2>🎁 Les étoiles de la famille</h2><span>Edwin & Aimie · points et petites envies</span></div>
+        <nav class="pages family-rewards" aria-label="Récompenses de la famille">
+            <a href="src/revi/rewards.html">
+                <span class="icon" aria-hidden="true">⭐</span>
+                <span class="number">01</span>
+                <span class="title">Points & liste de souhaits</span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="src/revi/rewards_shop.html">
+                <span class="icon" aria-hidden="true">🛍️</span>
+                <span class="number">02</span>
+                <span class="title">La boutique des récompenses</span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
         </nav>
 
         <div class="section-heading"><h2>🎤 EnglishTalking topics</h2><span>3 missions</span></div>
@@ -405,11 +468,13 @@
 
         async function loadWeather() {
             try {
-                const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,weather_code&timezone=Europe%2FParis');
+                const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,weather_code&daily=temperature_2m_min,temperature_2m_max&forecast_days=1&timezone=Europe%2FParis');
                 if (!response.ok) throw new Error('weather');
                 const data = await response.json();
                 const current = data.current;
-                weather.textContent = `Météo Paris : ${Math.round(current.temperature_2m)}°C · ${weatherLabels[current.weather_code] || 'Conditions actuelles'}`;
+                const minimum = Math.round(data.daily.temperature_2m_min[0]);
+                const maximum = Math.round(data.daily.temperature_2m_max[0]);
+                weather.textContent = `${minimum}°C-${maximum}°C · ${Math.round(current.temperature_2m)}°C · ${weatherLabels[current.weather_code] || 'Conditions actuelles'}`;
             } catch (error) {
                 weather.textContent = 'Météo indisponible';
             }

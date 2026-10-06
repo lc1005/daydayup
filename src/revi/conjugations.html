@@ -26,6 +26,7 @@
     .check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 20px; color: var(--ink); font-size: .9rem; }
     .check input { width: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
     #status { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+    #missingVerbAction { margin: 0 0 16px; }
     #items { display: grid; gap: 10px; }
     .item { padding: 13px; background: rgba(255, 255, 255, .88); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px rgba(65, 45, 28, .06); animation: enter 300ms ease both; }
     .item-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -69,6 +70,7 @@
     </section>
 
     <p id="status" aria-live="polite">Chargement des conjugaisons...</p>
+    <div id="missingVerbAction" hidden><button id="generateConjugation" type="button" class="button primary">Créer la conjugaison complète</button></div>
     <section id="items" aria-live="polite"></section>
   </main>
 
@@ -77,9 +79,17 @@
     const SUPABASE_KEY = "sb_publishable_1z7AAFmcg5jAy0WU3JGYiA_vlDPIB9P";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let conjugations = [];
+    let validatedVerb = '';
+    let validationStatus = '';
+    let validationTimer;
+    let validationSequence = 0;
     const fields = ['verbFilter', 'moodFilter', 'tenseFilter', 'personFilter', 'formFilter', 'notesFilter'];
+    document.getElementById('verbFilter').value = new URLSearchParams(location.search).get('verb') || '';
 
     fields.forEach(id => document.getElementById(id).addEventListener(['moodFilter', 'tenseFilter'].includes(id) ? 'change' : 'input', render));
+    document.getElementById('verbFilter').addEventListener('input', scheduleVerbValidation);
+    document.getElementById('generateConjugation').addEventListener('click', createCompleteConjugation);
+    scheduleVerbValidation();
 
     async function loadConjugations() {
       const pageSize = 1000;
@@ -91,6 +101,7 @@
         if (!data || data.length < pageSize) break;
       }
       conjugations = pages;
+      ['moodFilter', 'tenseFilter'].forEach(id => { document.getElementById(id).options.length = 1; });
       fillOptions('moodFilter', unique(conjugations.map(item => item.mood)));
       fillOptions('tenseFilter', unique(conjugations.map(item => item.tense)));
       render();
@@ -111,8 +122,74 @@
 
     function render() {
       const filtered = conjugations.filter(matches);
-      document.getElementById('status').textContent = `${filtered.length} forme${filtered.length > 1 ? 's' : ''} trouvée${filtered.length > 1 ? 's' : ''} pour ${new Set(filtered.map(item => item.verb)).size} verbe${new Set(filtered.map(item => item.verb)).size > 1 ? 's' : ''}`;
+      document.getElementById('status').textContent = validationStatus || `${filtered.length} forme${filtered.length > 1 ? 's' : ''} trouvée${filtered.length > 1 ? 's' : ''} pour ${new Set(filtered.map(item => item.verb)).size} verbe${new Set(filtered.map(item => item.verb)).size > 1 ? 's' : ''}`;
+      const candidate = document.getElementById('verbFilter').value.trim();
+      const verbExists = conjugations.some(item => item.verb.toLocaleLowerCase('fr') === candidate.toLocaleLowerCase('fr'));
+      document.getElementById('missingVerbAction').hidden = !candidate || validatedVerb !== candidate.toLocaleLowerCase('fr').replace(/\s+/g, ' ') || verbExists;
       document.getElementById('items').innerHTML = filtered.length ? renderGroups(filtered) : '<div class="empty">Aucune conjugaison ne correspond à ces filtres.</div>';
+    }
+
+    function scheduleVerbValidation() {
+      clearTimeout(validationTimer);
+      const sequence = ++validationSequence;
+      const term = document.getElementById('verbFilter').value.trim();
+      validatedVerb = '';
+      validationStatus = term ? `Vérification de « ${term} »...` : '';
+      render();
+      if (term) validationTimer = setTimeout(() => validateConjugationTerm(term, sequence), 500);
+    }
+
+    async function validateConjugationTerm(term, sequence) {
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) throw new Error('Connectez-vous pour vérifier le verbe.');
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/dictionary-definition`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ action: 'validate-conjugation', term })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Impossible de vérifier ce verbe.');
+        if (sequence !== validationSequence) return;
+        validatedVerb = result.isVerb ? term.toLocaleLowerCase('fr').replace(/\s+/g, ' ') : '';
+        validationStatus = result.isVerb ? 'Infinitif français vérifié.' : 'Saisissez un infinitif français valide.';
+      } catch (error) {
+        if (sequence !== validationSequence) return;
+        validationStatus = error.message || 'Impossible de vérifier ce verbe.';
+      }
+      render();
+    }
+
+    async function createCompleteConjugation() {
+      const button = document.getElementById('generateConjugation');
+      const term = document.getElementById('verbFilter').value.trim();
+      if (!term || button.disabled || validatedVerb !== term.toLocaleLowerCase('fr').replace(/\s+/g, ' ')) return;
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) {
+        const next = `${location.pathname}?verb=${encodeURIComponent(term)}`;
+        location.href = `auth.html?next=${encodeURIComponent(next)}`;
+        return;
+      }
+      validationStatus = '';
+      button.disabled = true;
+      button.textContent = 'Vérification et génération...';
+      document.getElementById('status').textContent = `Vérification de « ${term} »...`;
+      try {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/dictionary-definition`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ action: 'conjugate', term })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'La conjugaison n’a pas pu être créée.');
+        document.getElementById('status').textContent = `${result.insertedCount} formes ajoutées pour « ${result.verb} ».`;
+        await loadConjugations();
+      } catch (error) {
+        document.getElementById('status').textContent = error.message || 'Échec de la création de la conjugaison.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Créer la conjugaison complète';
+      }
     }
 
     function renderGroups(items) {

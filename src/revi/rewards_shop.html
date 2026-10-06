@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8f2ff" />
+  <title>Reward shop | DayDayUp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root { --ink: #302b50; --muted: #716d8d; --purple: #7755d9; --pink: #f26c9b; --yellow: #ffd66b; --mint: #61cdb7; --line: #e9e2f4; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; color: var(--ink); background: radial-gradient(circle at 8% 18%, #ffe4f0 0, transparent 25%), radial-gradient(circle at 92% 22%, #dcf9ef 0, transparent 24%), linear-gradient(135deg, #f8f2ff, #fffaf1); font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    main { width: min(1040px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 54px; }
+    .hero { position: relative; overflow: hidden; margin-bottom: 20px; padding: clamp(22px, 5vw, 42px); color: #fff; background: linear-gradient(125deg, #f078a1, #a867dc 55%, #7656d8); border-radius: 26px; box-shadow: 0 14px 28px #7656d833; }
+    .hero::after { position: absolute; right: 6%; bottom: -35px; content: "🛍️"; font-size: clamp(5rem, 18vw, 10rem); transform: rotate(-9deg); }
+    .eyebrow { margin: 0 0 8px; color: #ffe8a8; font-size: .75rem; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { position: relative; z-index: 1; max-width: 680px; margin-bottom: 9px; font: 700 clamp(2.2rem, 7vw, 4.2rem)/.96 Georgia, "Times New Roman", serif; }
+    .hero p:last-child { position: relative; z-index: 1; max-width: 610px; margin-bottom: 0; color: #fff4ff; line-height: 1.55; }
+    .panel { margin-top: 18px; padding: clamp(16px, 3vw, 24px); background: #ffffffed; border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 10px 26px #49366f12; }
+    .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .panel-heading h2 { margin-bottom: 4px; color: var(--purple); font: 700 clamp(1.35rem, 4vw, 1.8rem)/1.1 Georgia, "Times New Roman", serif; }
+    .panel-heading p { margin-bottom: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .button, button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 10px 15px; color: #fff; background: var(--purple); border: 0; border-radius: 11px; cursor: pointer; font: inherit; font-weight: 900; text-decoration: none; transition: transform 140ms ease, box-shadow 140ms ease; }
+    button:hover, button:focus-visible, .button:hover, .button:focus-visible { box-shadow: 0 5px 0 #5032ae; outline: 2px solid #d6c8ff; outline-offset: 2px; transform: translateY(-2px); }
+    button:disabled { cursor: wait; opacity: .55; transform: none; }
+    .kid-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .kid-choice { position: relative; display: grid; gap: 4px; min-height: 90px; padding: 15px; color: var(--ink); border: 2px solid transparent; border-radius: 15px; cursor: pointer; text-align: left; }
+    .kid-choice.edwin { background: linear-gradient(135deg, #dff3ff, #fff); }
+    .kid-choice.aimie { background: linear-gradient(135deg, #ffe2ef, #fff); }
+    .kid-choice.edwin[aria-pressed="true"] { border-color: #278fc1; box-shadow: 0 4px 0 #b4e3f7; }
+    .kid-choice.aimie[aria-pressed="true"] { border-color: #d64f8c; box-shadow: 0 4px 0 #f6bed5; }
+    .kid-choice strong { font: 700 1.25rem Georgia, serif; }
+    .kid-choice span { color: var(--muted); font-size: .86rem; }
+    .kid-choice .point-count { color: #7755d9; font-weight: 900; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 16px; }
+    .filter-row button { min-height: 38px; padding: 8px 13px; color: var(--purple); background: #f2edff; font-size: .83rem; }
+    .filter-row button[aria-pressed="true"] { color: #fff; background: var(--purple); }
+    .reward-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .reward-card { overflow: hidden; display: flex; min-width: 0; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 #efe9f7; }
+    .reward-card img, .reward-placeholder { display: grid; width: 100%; height: 175px; place-items: center; object-fit: cover; color: #9b83d8; background: linear-gradient(135deg, #fff1c9, #f5e6ff); font-size: 3rem; }
+    .reward-content { display: flex; flex: 1; flex-direction: column; padding: 14px; }
+    .reward-content h3 { margin-bottom: 6px; font-size: 1.08rem; overflow-wrap: anywhere; }
+    .reward-content p { margin-bottom: 12px; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+    .reward-audience { margin-bottom: 8px !important; color: #7654c9 !important; font-size: .74rem !important; font-weight: 900; text-transform: uppercase; letter-spacing: .07em; }
+    .reward-cost { margin-top: auto; margin-bottom: 11px !important; color: #9b6800 !important; font-size: 1.1rem !important; font-weight: 900; }
+    .notice { min-height: 1.4em; margin: 12px 0 0; color: var(--muted); font-size: .9rem; }
+    .empty { grid-column: 1 / -1; padding: 28px 14px; color: var(--muted); background: #fbf9ff; border: 1px dashed #d8d1e8; border-radius: 12px; text-align: center; }
+    .history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .history-list li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 12px; background: #fbf9ff; border-radius: 10px; font-size: .85rem; }
+    .history-list small { color: var(--muted); }
+    .negative { color: #bf4771; font-weight: 900; white-space: nowrap; }
+    @media (max-width: 800px) { .reward-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { main { width: min(100% - 20px, 540px); padding-top: 17px; } .kid-picker { grid-template-columns: 1fr; } .reward-grid { grid-template-columns: 1fr; } .reward-card { display: grid; grid-template-columns: 100px minmax(0, 1fr); } .reward-card img, .reward-placeholder { height: 100%; min-height: 170px; } .reward-content { padding: 12px; } .panel-heading { display: block; } .panel-heading .button { margin-top: 12px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">✦ Edwin & Aimie’s happy shop ✦</p>
+      <h1>Pick a lovely reward!</h1>
+      <p>Choose a superstar, check their points, and find a wish worth saving for.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="chooseTitle">
+      <div class="panel-heading"><div><h2 id="chooseTitle">Who is shopping today? 🌟</h2><p>Each child uses only their own points, even for a shared wish.</p></div><a class="button" href="rewards.html">Manage points & wishes ✨</a></div>
+      <div id="kidPicker" class="kid-picker"><div class="empty">Loading the stars...</div></div>
+    </section>
+
+    <section class="panel" aria-labelledby="shopTitle">
+      <div class="panel-heading"><div><h2 id="shopTitle">The magical wish shelf 🎁</h2><p>Dream big. Save up. Celebrate!</p></div></div>
+      <div class="filter-row" aria-label="Filter wishes">
+        <button type="button" data-filter="all" aria-pressed="true">All wishes</button>
+        <button type="button" data-filter="Edwin" aria-pressed="false">Edwin</button>
+        <button type="button" data-filter="Aimie" aria-pressed="false">Aimie</button>
+      </div>
+      <div id="rewardGrid" class="reward-grid"><div class="empty">Loading the wishes...</div></div>
+      <p id="shopStatus" class="notice" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="purchaseTitle">
+      <div class="panel-heading"><div><h2 id="purchaseTitle">Happy pick history 🧾</h2><p>See which wishes have already been redeemed.</p></div></div>
+      <ul id="purchaseHistory" class="history-list"><li class="empty">Loading...</li></ul>
+    </section>
+  </main>
+  <script>
+    const db = daydayupDb;
+    const endpoint = `${DAYDAYUP_SUPABASE_URL}/functions/v1/family-rewards`;
+    const kids = ['Edwin', 'Aimie'];
+    const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    let dashboard = { kids: [], rewards: [], ledger: [], purchases: [] };
+    let selectedKid = kids[0];
+    let filter = 'all';
+
+    document.querySelectorAll('.filter-row button').forEach(button => button.addEventListener('click', () => {
+      filter = button.dataset.filter;
+      document.querySelectorAll('.filter-row button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      renderRewards();
+    }));
+
+    async function init() {
+      if (!await requireAuth()) return;
+      await loadDashboard();
+    }
+
+    async function api(action, payload = {}) {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) throw new Error('Please sign in to continue.');
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: DAYDAYUP_SUPABASE_KEY, authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'The family rewards request failed.');
+      return result;
+    }
+
+    async function loadDashboard() {
+      try {
+        dashboard = await api('dashboard');
+        renderKids();
+        renderRewards();
+        renderHistory();
+      } catch (error) {
+        document.getElementById('shopStatus').textContent = error.message;
+        document.getElementById('kidPicker').innerHTML = '<div class="empty">The point stars could not be loaded.</div>';
+        document.getElementById('rewardGrid').innerHTML = '<div class="empty">The wish shelf could not be loaded.</div>';
+      }
+    }
+
+    function renderKids() {
+      document.getElementById('kidPicker').innerHTML = kids.map(kid => {
+        const entry = dashboard.kids.find(item => item.kid === kid);
+        const balance = Number(entry?.points_balance || 0);
+        const icon = kid === 'Edwin' ? '🦸‍♂️' : '🦄';
+        const sibling = kid === 'Edwin' ? 'Big brother' : 'Little sister';
+        return `<button type="button" class="kid-choice ${kid.toLowerCase()}" aria-pressed="${selectedKid === kid}" onclick="selectKid('${kid}')">
+          <strong>${icon} ${kid} · ${sibling}</strong><span class="point-count">${balance.toLocaleString()} points</span><span>${selectedKid === kid ? 'Shopping superstar selected!' : 'Tap to shop as ' + kid}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectKid(kid) {
+      selectedKid = kid;
+      renderKids();
+      renderRewards();
+      document.getElementById('shopStatus').textContent = '';
+    }
+
+    function renderRewards() {
+      const visible = dashboard.rewards.filter(reward => reward.is_active &&
+        (reward.kid_scope === 'both' || reward.kid_scope === selectedKid) &&
+        (filter === 'all' || reward.kid_scope === 'both' || reward.kid_scope === filter));
+      document.getElementById('rewardGrid').innerHTML = visible.length
+        ? visible.map(reward => {
+          const balance = Number(dashboard.kids.find(item => item.kid === selectedKid)?.points_balance || 0);
+          const canAfford = balance >= Number(reward.cost_points);
+          return `<article class="reward-card">
+            ${reward.image_url ? `<img src="${escapeHtml(reward.image_url)}" alt="${escapeHtml(reward.title)}" loading="lazy" />` : '<div class="reward-placeholder" aria-hidden="true">🎁</div>'}
+            <div class="reward-content">
+              <p class="reward-audience">${reward.kid_scope === 'both' ? 'For both stars' : 'For ' + escapeHtml(reward.kid_scope)}</p>
+              <h3>${escapeHtml(reward.title)}</h3>
+              <p>${escapeHtml(reward.description || 'A lovely wish to save for!')}</p>
+              <p class="reward-cost">⭐ ${Number(reward.cost_points)} points</p>
+              <button type="button" ${canAfford ? '' : 'disabled'} onclick="redeemReward('${escapeHtml(reward.id)}','${escapeHtml(reward.title)}')">${canAfford ? 'Choose this wish!' : `Need ${Number(reward.cost_points) - balance} more points`}</button>
+            </div>
+          </article>`;
+        }).join('')
+        : '<div class="empty">No wishes for this superstar yet. Ask a grown-up to add one! 💫</div>';
+    }
+
+    async function redeemReward(rewardId, title) {
+      if (!confirm(`${selectedKid}, would you like to use points for “${title}”?`)) return;
+      const status = document.getElementById('shopStatus');
+      status.textContent = 'Checking the points jar...';
+      document.querySelectorAll('#rewardGrid button').forEach(button => { button.disabled = true; });
+      try {
+        const result = await api('redeem-reward', { rewardId, kid: selectedKid });
+        status.textContent = `Wish chosen! ${selectedKid} has ${Number(result.points_balance).toLocaleString()} points left. 🎉`;
+        await loadDashboard();
+      } catch (error) {
+        status.textContent = error.message;
+        await loadDashboard();
+      }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('purchaseHistory');
+      list.innerHTML = dashboard.purchases.length
+        ? dashboard.purchases.map(item => `<li><span><strong>${escapeHtml(item.kid)}</strong> chose ${escapeHtml(item.reward_title)}<br><small>${new Date(item.purchased_at).toLocaleString()}</small></span><span class="negative">−${Number(item.cost_points)} pts</span></li>`).join('')
+        : '<li class="empty">The first happy pick will appear here.</li>';
+    }
+
+    init();
+  </script>
+  <script src="../utils/site-header.js"></script>
+</body>
+</html>

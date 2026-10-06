@@ -12,10 +12,12 @@ La page d'accueil est [index.html](index.html). Elle donne accès aux frises sui
 - [Les souverains de France](src/hist/Tous%20les%20Souverains%20de%20France.html) : chronologie exhaustive et synchronisée de la France et des Plantagenêt.
 - [Le carnet des erreurs](src/revi/error_notes.html) : révision des erreurs par catégorie, avec synchronisation Supabase.
 - [La révon du jour](src/revi/today_review.html) : cartes dues, filtrables par type de contenu.
+- [Mon journal](src/revi/diary.html) : calendrier mensuel et journal quotidien avec éditeur riche et images.
 - [La liste des éléments à revoir](src/revi/list_review.html) : recherche, filtres et détails des cartes dues.
-- [L'importeur de vocabulaire français](src/revi/upload_vocab_fr.html) : import de fichiers texte vers `vocab_fr`.
+- [L'importeur de vocabulaire](src/revi/upload_vocab.html) : import de fichiers texte vers `vocab_fr` et ajout de caractères chinois à `vocab_cn`.
 - [Le dictionnaire français](src/revi/dictionary.html?lang=fr) : recherche, prononciation, définition chinoise et ajout à `vocab_fr`.
 - [Le dictionnaire anglais](src/revi/dictionary.html?lang=en) : recherche, prononciation, définition chinoise et ajout à `vocab_en`.
+- [Points & liste de souhaits](src/revi/rewards.html) et [boutique des récompenses](src/revi/rewards_shop.html) : points familiaux pour Edwin et Aimie.
 
 ## Structure
 
@@ -28,7 +30,7 @@ La page d'accueil est [index.html](index.html). Elle donne accès aux frises sui
 │   ├── error_notes.html
 │   ├── list_review.html
 │   ├── today_review.html
-│   └── upload_vocab_fr.html
+│   └── upload_vocab.html
 ├── README.md
 └── hist/
 	├── Frise_Moyen_Age_Interactive_Wiki.html
@@ -57,6 +59,17 @@ Déploiement avec la CLI Vercel :
 npx vercel --prod
 ```
 
+### Récompenses familiales
+
+Exécutez `src/sql/upgrade_family_rewards_20261006.sql` et `src/sql/upgrade_family_rewards_point_removal_20261006.sql` dans l'éditeur SQL Supabase, puis déployez la fonction Edge :
+
+```bash
+npx supabase functions deploy family-rewards
+npx supabase secrets set FAMILY_REWARDS_ADMIN_CODE=YOUR_PRIVATE_CODE
+```
+
+La fonction exige une session DayDayUp; l'ajout ou le retrait de points, ainsi que la création ou la suppression des souhaits, demandent aussi le code parent. Cinq codes incorrects verrouillent temporairement ces actions pendant 15 minutes. Les rachats sont atomiques et débitent immédiatement le solde de l'enfant sélectionné. Le catalogue est partagé : un souhait pour les deux enfants peut être réclamé séparément avec les points personnels de chacun. Supprimer un souhait le retire de la boutique, mais conserve les achats passés dans l'historique. Les images peuvent être téléversées dans le bucket public `family-reward-images` créé par le script SQL, ou fournies par URL HTTPS.
+
 ### Configuration Supabase
 
 Pour utiliser les pages de révision, exécutez aussi `src/sql/upgrade_auth_per_user_reviews_20260920.sql`
@@ -80,6 +93,11 @@ La page [Leçons et exercices](src/revi/lessons.html) utilise la table publique
 vocabulaire), Mathématiques (numération, calcul, géométrie), Anglais (grammaire),
 Histoire et Géographie. Exécutez `src/sql/upgrade_lessons_20260920.sql` dans
 l'éditeur SQL Supabase pour créer la table et l'ajouter aux révisions du jour.
+
+La page [Mon journal](src/revi/diary.html) utilise la table privée `diary_entries`.
+Exécutez `src/sql/upgrade_diary_20260924.sql` dans l'éditeur SQL Supabase avant
+la première utilisation. La date affichée dans l'en-tête de l'accueil ouvre
+directement le journal du jour.
 
 Créez ensuite la table dans l'éditeur SQL Supabase :
 

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon journal | DayDayUp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root { --ink: #243047; --muted: #637086; --paper: #fffaf0; --teal: #087477; --coral: #f26b5e; --yellow: #ffd166; --line: #dce5e3; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; color: var(--ink); background: radial-gradient(circle at 85% 8%, #d7eee7, transparent 30%), linear-gradient(135deg, #fffaf0, #edfafa); font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    main { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 30px 0 56px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 7px; color: var(--coral); font-size: .76rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: var(--teal); font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.3rem, 6vw, 4.2rem); line-height: .95; }
+    .today-link { color: var(--teal); font-size: .86rem; font-weight: 800; text-decoration: none; }
+    .today-link:hover, .today-link:focus-visible { color: var(--coral); text-decoration: underline; }
+    .diary-layout { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.35fr); gap: 22px; align-items: start; }
+    .panel { background: rgba(255, 255, 255, .9); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 32px rgba(52, 65, 96, .1); }
+    .calendar-panel { padding: 18px; }
+    .month-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .month-heading h2 { margin: 0; color: var(--teal); font-family: Georgia, "Times New Roman", serif; font-size: 1.55rem; }
+    .month-nav { display: inline-flex; gap: 6px; }
+    .month-nav button { display: grid; width: 36px; height: 36px; place-items: center; color: var(--teal); background: #e8f6f3; border: 1px solid #b9e6df; border-radius: 9px; cursor: pointer; font-size: 1.25rem; }
+    .month-nav button:hover, .month-nav button:focus-visible { color: #fff; background: var(--teal); outline: 2px solid #9edbd2; outline-offset: 2px; }
+    .weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .weekdays { margin-bottom: 5px; color: var(--muted); font-size: .7rem; font-weight: 900; letter-spacing: .04em; text-align: center; text-transform: uppercase; }
+    .day-button { position: relative; min-height: 52px; padding: 7px 4px; color: var(--ink); background: #fffdf8; border: 1px solid #e5ecea; border-radius: 9px; cursor: pointer; font: inherit; font-weight: 800; }
+    .day-button:hover, .day-button:focus-visible { border-color: var(--coral); outline: 2px solid #f5b8ad; outline-offset: 1px; }
+    .day-button.is-outside { color: #aab5b5; background: #f7faf8; }
+    .day-button.is-today::before { position: absolute; top: 4px; right: 5px; width: 5px; height: 5px; content: ""; background: var(--coral); border-radius: 50%; }
+    .day-button.is-selected { color: #fff; background: var(--teal); border-color: var(--teal); box-shadow: 0 4px 0 #b9e6df; }
+    .day-button.has-entry::after { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; content: ""; background: var(--yellow); border-radius: 50%; transform: translateX(-50%); }
+    .day-button.is-selected.has-entry::after { background: #fff; }
+    .calendar-note { margin: 14px 0 0; color: var(--muted); font-size: .78rem; }
+    .entry-panel { min-height: 420px; padding: 24px; }
+    .entry-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .entry-heading h2 { margin: 0; color: var(--teal); font-family: Georgia, "Times New Roman", serif; font-size: 1.8rem; }
+    .entry-heading p { margin: 5px 0 0; color: var(--muted); font-size: .86rem; }
+    .entry-state { color: var(--coral); font-size: .8rem; font-weight: 800; }
+    .rich-editor { min-height: 260px; background: #fff; }
+    .ql-toolbar.ql-snow { border-color: #cbd5e1; border-radius: 10px 10px 0 0; }
+    .ql-container.ql-snow { min-height: 260px; border-color: #cbd5e1; border-radius: 0 0 10px 10px; font-size: .95rem; }
+    .ql-editor img, .entry-content img { max-width: 100%; height: auto; border-radius: 8px; }
+    .entry-content { overflow-wrap: anywhere; line-height: 1.65; }
+    .entry-content ul { list-style: disc; padding-left: 1.5rem; }
+    .entry-content ol { list-style: decimal; padding-left: 1.5rem; }
+    .entry-content table { max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+    .entry-content td, .entry-content th { padding: .4rem .6rem; border: 1px solid #cbd5e1; }
+    .entry-actions { display: flex; justify-content: end; gap: 10px; margin-top: 16px; }
+    .button { padding: 10px 15px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 800; }
+    .button.primary { color: #fff; background: var(--teal); }
+    .button.primary:hover, .button.primary:focus-visible { background: #075d60; }
+    .button.secondary { color: var(--teal); background: #e8f6f3; }
+    .button:disabled { cursor: wait; opacity: .6; }
+    .empty-state { padding: 44px 18px; color: var(--muted); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 7px; color: var(--teal); font-family: Georgia, "Times New Roman", serif; font-size: 1.55rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      main { width: min(100% - 20px, 620px); padding-top: 22px; }
+      .page-heading { display: block; }
+      .today-link { display: inline-block; margin-top: 12px; }
+      .diary-layout { grid-template-columns: 1fr; }
+      .entry-panel { min-height: 0; }
+    }
+    @media (max-width: 430px) {
+      .calendar-panel, .entry-panel { padding: 14px; }
+      .day-button { min-height: 44px; font-size: .9rem; }
+      .weekdays { font-size: .62rem; }
+      .entry-heading h2 { font-size: 1.45rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">DayDayUp / journal</p>
+        <h1>Mon journal</h1>
+      </div>
+      <a class="today-link" href="#calendar" onclick="selectToday(event)">Revenir à aujourd'hui</a>
+    </header>
+
+    <div class="diary-layout">
+      <section id="calendar" class="panel calendar-panel" aria-labelledby="monthTitle">
+        <div class="month-heading">
+          <h2 id="monthTitle"></h2>
+          <div class="month-nav" aria-label="Changer de mois">
+            <button type="button" onclick="changeMonth(-1)" aria-label="Mois précédent" title="Mois précédent">←</button>
+            <button type="button" onclick="changeMonth(1)" aria-label="Mois suivant" title="Mois suivant">→</button>
+          </div>
+        </div>
+        <div class="weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+        <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Calendrier mensuel"></div>
+        <p class="calendar-note"><span aria-hidden="true">●</span> Une pastille indique une journée écrite.</p>
+      </section>
+
+      <section class="panel entry-panel" aria-labelledby="entryTitle">
+        <div class="entry-heading">
+          <div>
+            <h2 id="entryTitle">Aujourd'hui</h2>
+            <p id="entryDate"></p>
+          </div>
+          <span id="entryState" class="entry-state"></span>
+        </div>
+        <div id="entryLoading" class="empty-state">Chargement du journal...</div>
+        <div id="entryView" class="hidden">
+          <div id="entryContent" class="entry-content"></div>
+          <div class="entry-actions"><button type="button" class="button secondary" onclick="editEntry()">Modifier</button></div>
+        </div>
+        <form id="entryForm" class="hidden" onsubmit="saveEntry(event)">
+          <div id="editor" class="rich-editor" aria-label="Texte du journal"></div>
+          <div class="entry-actions">
+            <button id="cancelButton" type="button" class="button secondary" onclick="cancelEditing()">Annuler</button>
+            <button id="saveButton" type="submit" class="button primary">Enregistrer</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const db = daydayupDb;
+    const today = new Date();
+    const monthFormatter = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+    const dateFormatter = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' });
+    const highlighterColors = ['#fff59d', '#ffd180', '#ffab91', '#b9f6ca', '#80deea', '#b39ddb'];
+    const editorToolbar = [
+      [{ header: [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ background: highlighterColors }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ color: [] }, { background: [] }],
+      ['link', 'image', 'clean']
+    ];
+    let editor;
+    let selectedDate = dateKey(today);
+    let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    let currentEntry = null;
+    let diaryDates = new Set();
+
+    async function init() {
+      if (!await requireAuth()) return;
+      editor = new Quill('#editor', { theme: 'snow', placeholder: 'Écrivez votre journée...', modules: { toolbar: { container: editorToolbar, handlers: { image: insertImage } } } });
+      editor.root.addEventListener('paste', pasteImage);
+      await loadDiaryDates();
+      renderCalendar();
+      await loadEntry(selectedDate);
+    }
+
+    async function loadDiaryDates() {
+      const firstDay = dateKey(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1));
+      const lastDay = dateKey(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0));
+      const { data, error } = await db.from('diary_entries').select('entry_date').gte('entry_date', firstDay).lte('entry_date', lastDay);
+      if (error) { setStatus('Impossible de charger le calendrier.'); return; }
+      diaryDates = new Set((data || []).map(entry => entry.entry_date));
+    }
+
+    async function loadEntry(entryDate) {
+      selectedDate = entryDate;
+      renderCalendar();
+      showLoading();
+      const { data, error } = await db.from('diary_entries').select('id, content, entry_date').eq('entry_date', entryDate).maybeSingle();
+      if (error) { setStatus('Impossible de charger cette journée.'); return; }
+      currentEntry = data;
+      if (data) {
+        diaryDates.add(entryDate);
+        document.getElementById('entryContent').innerHTML = sanitize(data.content);
+        document.getElementById('entryView').classList.remove('hidden');
+        document.getElementById('entryForm').classList.add('hidden');
+        setStatus('Journée enregistrée');
+      } else {
+        editor.setContents([]);
+        document.getElementById('entryView').classList.add('hidden');
+        document.getElementById('entryForm').classList.remove('hidden');
+        setStatus('Nouvelle journée');
+      }
+      document.getElementById('entryLoading').classList.add('hidden');
+    }
+
+    function renderCalendar() {
+      const title = document.getElementById('monthTitle');
+      title.textContent = monthFormatter.format(visibleMonth);
+      const grid = document.getElementById('calendarGrid');
+      const firstWeekday = (visibleMonth.getDay() + 6) % 7;
+      const daysInMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
+      const previousMonthDays = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 0).getDate();
+      const cells = [];
+      for (let index = 0; index < 42; index += 1) {
+        const dayOffset = index - firstWeekday + 1;
+        const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), dayOffset);
+        const outside = dayOffset < 1 || dayOffset > daysInMonth;
+        const key = dateKey(date);
+        const classes = ['day-button'];
+        if (outside) classes.push('is-outside');
+        if (key === selectedDate) classes.push('is-selected');
+        if (key === dateKey(today)) classes.push('is-today');
+        if (diaryDates.has(key)) classes.push('has-entry');
+        cells.push(`<button type="button" class="${classes.join(' ')}" onclick="selectDate('${key}')" aria-label="${escapeHtml(dateFormatter.format(date))}" aria-pressed="${key === selectedDate}">${date.getDate()}</button>`);
+      }
+      grid.innerHTML = cells.join('');
+    }
+
+    async function changeMonth(offset) {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + offset, 1);
+      await loadDiaryDates();
+      renderCalendar();
+    }
+
+    function selectDate(entryDate) { loadEntry(entryDate); }
+    function selectToday(event) { event.preventDefault(); visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1); loadEntry(dateKey(today)); document.getElementById('calendar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    function editEntry() { if (!currentEntry) return; editor.clipboard.dangerouslyPasteHTML(currentEntry.content || ''); document.getElementById('entryView').classList.add('hidden'); document.getElementById('entryForm').classList.remove('hidden'); setStatus('Modification en cours'); editor.focus(); }
+    function cancelEditing() { if (currentEntry) { document.getElementById('entryView').classList.remove('hidden'); document.getElementById('entryForm').classList.add('hidden'); setStatus('Journée enregistrée'); return; } editor.setContents([]); }
+
+    async function saveEntry(event) {
+      event.preventDefault();
+      const content = DOMPurify.sanitize(editor.root.innerHTML);
+      if (!editor.getText().trim()) { setStatus('Écrivez quelque chose avant d’enregistrer.'); return; }
+      const button = document.getElementById('saveButton');
+      button.disabled = true;
+      button.textContent = 'Enregistrement...';
+      const payload = { entry_date: selectedDate, content };
+      const request = currentEntry
+        ? db.from('diary_entries').update(payload).eq('id', currentEntry.id).select('id, content, entry_date').single()
+        : db.from('diary_entries').insert(payload).select('id, content, entry_date').single();
+      const { data, error } = await request;
+      button.disabled = false;
+      button.textContent = 'Enregistrer';
+      if (error) { setStatus('Échec de l’enregistrement : ' + error.message); return; }
+      currentEntry = data;
+      diaryDates.add(selectedDate);
+      document.getElementById('entryContent').innerHTML = sanitize(data.content);
+      document.getElementById('entryView').classList.remove('hidden');
+      document.getElementById('entryForm').classList.add('hidden');
+      renderCalendar();
+      setStatus('Journée enregistrée');
+    }
+
+    function insertImage() {
+      const url = window.prompt('URL de l’image à insérer');
+      if (!url) return;
+      const range = editor.getSelection(true) || { index: editor.getLength(), length: 0 };
+      editor.insertEmbed(range.index, 'image', url, 'user');
+      editor.setSelection(range.index + 1, 0);
+    }
+
+    function pasteImage(event) {
+      const image = [...(event.clipboardData?.items || [])].find(item => item.type.startsWith('image/'));
+      if (!image) return;
+      event.preventDefault();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const range = editor.getSelection(true) || { index: editor.getLength(), length: 0 };
+        editor.insertEmbed(range.index, 'image', reader.result, 'user');
+        editor.setSelection(range.index + 1, 0);
+      };
+      reader.readAsDataURL(image.getAsFile());
+    }
+
+    function showLoading() { document.getElementById('entryLoading').classList.remove('hidden'); document.getElementById('entryView').classList.add('hidden'); document.getElementById('entryForm').classList.add('hidden'); updateHeading(); }
+    function setStatus(text) { document.getElementById('entryState').textContent = text; updateHeading(); }
+    function updateHeading() { const date = new Date(`${selectedDate}T12:00:00`); document.getElementById('entryTitle').textContent = dateFormatter.format(date); document.getElementById('entryDate').textContent = selectedDate === dateKey(today) ? 'Votre note du jour' : 'Une page de votre journal'; }
+    function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+    function sanitize(value) { return DOMPurify.sanitize(value || ''); }
+    function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+
+    init();
+  </script>
+  <script src="../utils/site-header.js"></script>
+</body>
+</html>

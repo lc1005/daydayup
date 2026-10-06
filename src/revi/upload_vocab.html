@@ -40,6 +40,20 @@
       </div>
     </div>
 
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-8 space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Add Chinese characters</h2>
+        <p class="text-sm text-slate-500 mt-1">Enter characters separated by spaces, commas, or new lines. Gemini will create a simple definition, words, and a sentence for each new character.</p>
+      </div>
+      <label for="chineseCharacters" class="block text-sm font-medium text-slate-700">Chinese characters</label>
+      <textarea id="chineseCharacters" rows="4" maxlength="1000" placeholder="例如：山 水 火&#10;人、口、手" class="w-full rounded-xl border border-slate-300 p-3 text-lg focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="addChineseCharactersBtn" type="button" onclick="addChineseCharacters()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow">Add characters</button>
+        <p id="chineseCharactersStatus" class="text-sm text-slate-600" aria-live="polite"></p>
+      </div>
+      <ul id="chineseCharactersResults" class="space-y-1 text-sm" aria-live="polite"></ul>
+    </section>
+
     <!-- Stats & Actions Toolbar -->
     <div id="actionToolbar" class="hidden flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 mb-6 shadow-sm">
       <div class="flex items-center gap-2">
@@ -80,6 +94,7 @@
 
     let rawText = "";
     let parsedItems = [];
+    const GEMINI_FUNCTION_URL = `${DAYDAYUP_SUPABASE_URL}/functions/v1/dictionary-definition`;
 
     function handleFile(e) {
       const file = e.target.files[0];
@@ -169,6 +184,62 @@
       renderPreview();
     }
 
+    async function addChineseCharacters() {
+      const input = document.getElementById('chineseCharacters');
+      const button = document.getElementById('addChineseCharactersBtn');
+      const status = document.getElementById('chineseCharactersStatus');
+      const results = document.getElementById('chineseCharactersResults');
+      const characters = [...new Set(Array.from(input.value.replace(/[\s,，、;；]+/gu, '')))];
+      if (!characters.length) {
+        status.textContent = 'Enter at least one Chinese character.';
+        return;
+      }
+      if (characters.length > 100) {
+        status.textContent = 'Please add no more than 100 characters at a time.';
+        return;
+      }
+      if (characters.some(character => !/^\p{Script=Han}$/u.test(character))) {
+        status.textContent = 'Use individual Chinese characters, separated by spaces, commas, or new lines.';
+        return;
+      }
+
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) {
+        await requireAuth();
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Adding characters...';
+      status.textContent = `Processing ${characters.length} character${characters.length === 1 ? '' : 's'}...`;
+      results.innerHTML = '';
+      try {
+        const response = await fetch(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            apikey: DAYDAYUP_SUPABASE_KEY,
+            authorization: `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ action: 'add-chinese-characters', characters })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to add Chinese characters.');
+        results.innerHTML = (result.results || []).map(item => {
+          const label = item.status === 'inserted' ? 'Added' : item.status === 'image-updated' ? 'Image updated' : item.status === 'already-exists' ? 'Already exists' : 'Failed';
+          const color = item.status === 'failed' ? 'text-red-700' : 'text-emerald-700';
+          return `<li class="${color}">${escapeHtml(item.term)}: ${label}${item.error ? ` — ${escapeHtml(item.error)}` : ''}</li>`;
+        }).join('');
+        const failed = (result.results || []).filter(item => item.status === 'failed').length;
+        status.textContent = `${result.results?.length || 0} character${result.results?.length === 1 ? '' : 's'} processed${failed ? `, ${failed} failed` : ''}.`;
+      } catch (error) {
+        status.textContent = error.message || 'Unable to add Chinese characters.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Add characters';
+      }
+    }
+
     function renderPreview() {
       const tbody = document.getElementById('previewBody');
       tbody.innerHTML = parsedItems.map(item => `
@@ -237,7 +308,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(str ?? '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
   </script>
   <script src="../utils/site-header.js"></script>

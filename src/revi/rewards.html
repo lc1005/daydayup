@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8f2ff" />
+  <title>Family points | DayDayUp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root { --ink: #302b50; --muted: #716d8d; --purple: #7755d9; --pink: #f26c9b; --yellow: #ffd66b; --mint: #61cdb7; --line: #e9e2f4; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; color: var(--ink); background: radial-gradient(circle at 8% 18%, #ffe4f0 0, transparent 25%), radial-gradient(circle at 92% 22%, #dcf9ef 0, transparent 24%), linear-gradient(135deg, #f8f2ff, #fffaf1); font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    main { width: min(1040px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 54px; }
+    .hero { position: relative; overflow: hidden; margin-bottom: 20px; padding: clamp(22px, 5vw, 42px); color: #fff; background: linear-gradient(125deg, #7656d8, #a867dc 58%, #f078a1); border-radius: 26px; box-shadow: 0 14px 28px #7656d833; }
+    .hero::after { position: absolute; right: 6%; bottom: -35px; content: "✦"; color: #ffe189; font-size: clamp(7rem, 23vw, 13rem); transform: rotate(14deg); }
+    .eyebrow { margin: 0 0 8px; color: #ffe8a8; font-size: .75rem; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { position: relative; z-index: 1; max-width: 680px; margin-bottom: 9px; font: 700 clamp(2.2rem, 7vw, 4.2rem)/.96 Georgia, "Times New Roman", serif; }
+    .hero p:last-child { position: relative; z-index: 1; max-width: 610px; margin-bottom: 0; color: #fff4ff; line-height: 1.55; }
+    .panel { margin-top: 18px; padding: clamp(16px, 3vw, 24px); background: #ffffffed; border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 10px 26px #49366f12; }
+    .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .panel-heading h2 { margin-bottom: 4px; color: var(--purple); font: 700 clamp(1.35rem, 4vw, 1.8rem)/1.1 Georgia, "Times New Roman", serif; }
+    .panel-heading p { margin-bottom: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .kid-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .kid-card { position: relative; overflow: hidden; padding: 17px; border: 1px solid; border-radius: 16px; }
+    .kid-card.edwin { background: linear-gradient(135deg, #dff3ff, #fff); border-color: #a9dff5; }
+    .kid-card.aimie { background: linear-gradient(135deg, #ffe2ef, #fff); border-color: #f4b9d1; }
+    .kid-name { margin: 0; font: 700 1.3rem Georgia, "Times New Roman", serif; }
+    .balance { display: flex; align-items: baseline; gap: 7px; margin-top: 9px; font-size: clamp(2rem, 8vw, 3rem); font-weight: 900; line-height: 1; }
+    .kid-card.edwin .balance { color: #1479aa; }
+    .kid-card.aimie .balance { color: #c33c79; }
+    .balance small { font-size: .9rem; }
+    form { display: grid; gap: 13px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; color: #4f4a70; font-size: .83rem; font-weight: 800; }
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--ink); background: #fff; border: 1px solid #d8d1e8; border-radius: 10px; }
+    textarea { min-height: 76px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--purple); outline: 3px solid #7755d922; }
+    button, .link-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 10px 16px; color: #fff; background: var(--purple); border: 0; border-radius: 11px; cursor: pointer; font-weight: 900; text-decoration: none; transition: transform 140ms ease, box-shadow 140ms ease; }
+    button:hover, button:focus-visible, .link-button:hover, .link-button:focus-visible { box-shadow: 0 5px 0 #5032ae; outline: 2px solid #d6c8ff; outline-offset: 2px; transform: translateY(-2px); }
+    button:disabled { cursor: wait; opacity: .6; transform: none; }
+    .form-button { justify-self: start; }
+    .reward-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .reward-form .wide { grid-column: 1 / -1; }
+    .image-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .helper { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+    .image-preview { display: none; width: 100%; max-height: 200px; object-fit: contain; background: #f7f4fc; border: 1px solid var(--line); border-radius: 12px; }
+    .status { min-height: 1.4em; margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
+    .item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .reward-item { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 13px; align-items: start; padding: 12px; background: #fbf9ff; border: 1px solid var(--line); border-radius: 14px; }
+    .reward-image { width: 82px; height: 82px; object-fit: cover; background: #f0ebfa; border-radius: 11px; }
+    .reward-item h3 { margin: 2px 0 5px; font-size: 1rem; overflow-wrap: anywhere; }
+    .reward-item p { margin: 0 0 9px; color: var(--muted); font-size: .82rem; line-height: 1.4; }
+    .reward-meta { color: #6548bb !important; font-weight: 900; }
+    .small-button { min-height: 36px; padding: 7px 11px; color: #6b4b21; background: #fff1c9; font-size: .8rem; }
+    .remove-button { color: #9c3158; background: #ffe3ec; }
+    .history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .history-list li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 12px; background: #fbf9ff; border-radius: 10px; font-size: .85rem; }
+    .history-list small { color: var(--muted); }
+    .positive { color: #16816c; font-weight: 900; white-space: nowrap; }
+    .negative { color: #bf4771; font-weight: 900; white-space: nowrap; }
+    .empty { padding: 22px 12px; color: var(--muted); background: #fbf9ff; border: 1px dashed #d8d1e8; border-radius: 12px; text-align: center; }
+    #celebration { position: fixed; z-index: 1500; inset: 0; display: none; place-items: center; overflow: hidden; pointer-events: none; }
+    #celebration.is-playing { display: grid; }
+    .celebration-card { position: relative; z-index: 2; padding: 22px 28px; color: #49346e; background: #fff; border: 4px solid #ffd66b; border-radius: 25px; box-shadow: 0 12px 45px #302b5044; font: 700 clamp(1.7rem, 7vw, 2.8rem) Georgia, serif; text-align: center; animation: cheer-pop 750ms cubic-bezier(.16,1.4,.4,1) both; }
+    .confetti { position: absolute; top: -30px; left: var(--left); color: var(--color); font-size: var(--size); animation: confetti-fall var(--duration) ease-in forwards; }
+    @keyframes cheer-pop { 0% { opacity: 0; transform: scale(.45) rotate(-9deg); } 65% { transform: scale(1.08) rotate(3deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+    @keyframes confetti-fall { to { opacity: 0; transform: translate3d(var(--drift), 105vh, 0) rotate(650deg); } }
+    .hidden { display: none !important; }
+    @media (max-width: 680px) { main { width: min(100% - 20px, 540px); padding-top: 17px; } .kid-grid, .item-grid { grid-template-columns: 1fr; } .reward-form, .form-grid, .image-options { grid-template-columns: 1fr; } .reward-form .wide { grid-column: auto; } .reward-item { grid-template-columns: 70px minmax(0, 1fr); } .reward-image { width: 70px; height: 70px; } .panel-heading { display: block; } .panel-heading .link-button { margin-top: 12px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">✦ Team Edwin & Aimie ✦</p>
+      <h1>Big smiles, bright points!</h1>
+      <p>Celebrate little wins, collect points, and turn good effort into lovely rewards.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="balancesTitle">
+      <div class="panel-heading"><div><h2 id="balancesTitle">Our point stars ⭐</h2><p>Every helpful moment deserves a cheer.</p></div><a class="link-button" href="rewards_shop.html">Visit the reward shop 🛍️</a></div>
+      <div id="kidBalances" class="kid-grid"><div class="empty">Loading the stars...</div></div>
+      <p id="dashboardStatus" class="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="removePointsTitle">
+      <div class="panel-heading"><div><h2 id="removePointsTitle">Take back points 🧹</h2><p>Use this for a correction or a family rule. You can’t remove more points than the child has.</p></div></div>
+      <form id="removePointsForm">
+        <div class="form-grid">
+          <label>Superstar<select id="removeKid" required><option>Edwin</option><option>Aimie</option></select></label>
+          <label>Points to remove<input id="removePoints" type="number" min="1" max="10000" step="1" required placeholder="5" /></label>
+        </div>
+        <label>Why are points being removed?<input id="removeReason" maxlength="240" required placeholder="For example: correcting a points mistake" /></label>
+        <label>Parent verification code<input id="removeAdminCode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="6-digit code" /></label>
+        <button id="removeButton" class="form-button remove-button" type="submit">Remove points</button>
+      </form>
+      <p id="removeStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="awardTitle">
+      <div class="panel-heading"><div><h2 id="awardTitle">Give some points 🎉</h2><p>A little encouragement goes a long way. Parent code is checked privately by the server.</p></div></div>
+      <form id="awardForm">
+        <div class="form-grid">
+          <label>Superstar<select id="awardKid" required><option>Edwin</option><option>Aimie</option></select></label>
+          <label>Points to add<input id="awardPoints" type="number" min="1" max="10000" step="1" required placeholder="5" /></label>
+        </div>
+        <label>Why are they earning points?<input id="awardReason" maxlength="240" required placeholder="For example: helping tidy up ✨" /></label>
+        <label>Parent verification code<input id="adminCode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="6-digit code" /></label>
+        <button id="awardButton" class="form-button" type="submit">Add points ✨</button>
+      </form>
+      <p id="awardStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="rewardFormTitle">
+      <div class="panel-heading"><div><h2 id="rewardFormTitle">Add a wish to the shop 🎁</h2><p>Choose who can enjoy it and how many points it costs. Either child can redeem a shared reward on their own.</p></div></div>
+      <form id="rewardForm">
+        <div class="reward-form">
+          <label>Reward or wish<input id="rewardTitle" maxlength="120" required placeholder="A trip to the pool 🏊" /></label>
+          <label>Points needed<input id="rewardCost" type="number" min="1" max="100000" step="1" required placeholder="30" /></label>
+          <label>For<select id="rewardScope" required><option value="both">Edwin & Aimie</option><option value="Edwin">Edwin</option><option value="Aimie">Aimie</option></select></label>
+          <label>Short note (optional)<input id="rewardDescription" maxlength="500" placeholder="Pick a sunny day!" /></label>
+          <div class="image-options wide">
+            <label>Upload a picture<input id="rewardImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /></label>
+            <label>Or paste an HTTPS image URL<input id="rewardImageUrl" type="url" inputmode="url" placeholder="https://example.com/wish.jpg" /></label>
+          </div>
+          <p class="helper wide">Images: JPG, PNG, WebP, or GIF, up to 5 MB. Choose a file or use an image URL.</p>
+          <img id="rewardImagePreview" class="image-preview wide" alt="Reward image preview" />
+        </div>
+        <label>Parent verification code<input id="rewardAdminCode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="6-digit code" /></label>
+        <button id="rewardButton" class="form-button" type="submit">Add to the wish list 🎁</button>
+      </form>
+      <p id="rewardStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="catalogTitle">
+      <div class="panel-heading"><div><h2 id="catalogTitle">Our wish list 🌈</h2><p>Keep the wishes coming!</p></div></div>
+      <div id="rewardList" class="item-grid"><div class="empty">Loading the wishes...</div></div>
+    </section>
+
+    <section class="panel" aria-labelledby="historyTitle">
+      <div class="panel-heading"><div><h2 id="historyTitle">Point adventures ✨</h2><p>The latest points earned and rewards chosen.</p></div></div>
+      <ul id="pointsHistory" class="history-list"><li class="empty">Loading...</li></ul>
+    </section>
+  </main>
+
+  <div id="celebration" role="status" aria-live="polite"><div id="celebrationText" class="celebration-card"></div></div>
+  <script>
+    const db = daydayupDb;
+    const endpoint = `${DAYDAYUP_SUPABASE_URL}/functions/v1/family-rewards`;
+    const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    let dashboard = { kids: [], rewards: [], ledger: [], purchases: [] };
+    let celebrationTimer;
+
+    document.getElementById('awardForm').addEventListener('submit', awardPoints);
+    document.getElementById('removePointsForm').addEventListener('submit', removePoints);
+    document.getElementById('rewardForm').addEventListener('submit', createReward);
+    document.getElementById('rewardImageFile').addEventListener('change', previewFile);
+    document.getElementById('rewardImageUrl').addEventListener('input', previewUrl);
+
+    async function init() {
+      if (!await requireAuth()) return;
+      await loadDashboard();
+    }
+
+    async function api(action, payload = {}) {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) throw new Error('Please sign in to continue.');
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: DAYDAYUP_SUPABASE_KEY, authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'The family rewards request failed.');
+      return result;
+    }
+
+    async function loadDashboard() {
+      try {
+        dashboard = await api('dashboard');
+        renderDashboard();
+      } catch (error) {
+        document.getElementById('dashboardStatus').textContent = error.message;
+        document.getElementById('kidBalances').innerHTML = '<div class="empty">The stars could not be loaded.</div>';
+      }
+    }
+
+    function renderDashboard() {
+      document.getElementById('kidBalances').innerHTML = dashboard.kids.map(kid => `
+        <article class="kid-card ${kid.kid === 'Edwin' ? 'edwin' : 'aimie'}">
+          <h3 class="kid-name">${kid.kid === 'Edwin' ? '🦸‍♂️' : '🦄'} ${escapeHtml(kid.kid)} <small>${kid.kid === 'Edwin' ? 'Big brother' : 'Little sister'}</small></h3>
+          <div class="balance">${Number(kid.points_balance).toLocaleString()} <small>points</small></div>
+        </article>`).join('');
+      const activeRewards = dashboard.rewards.filter(reward => reward.is_active);
+      document.getElementById('rewardList').innerHTML = activeRewards.length
+        ? activeRewards.map(reward => rewardCard(reward, true)).join('')
+        : '<div class="empty">No wishes yet. Add the first magical reward above!</div>';
+      const entries = [
+        ...dashboard.ledger.map(item => ({ ...item, type: 'points' })),
+        ...dashboard.purchases.map(item => ({ kid: item.kid, points_delta: -item.cost_points, reason: `Chose ${item.reward_title}`, created_at: item.purchased_at, type: 'purchase' }))
+      ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 20);
+      document.getElementById('pointsHistory').innerHTML = entries.length
+        ? entries.map(item => `<li><span><strong>${escapeHtml(item.kid)}</strong> · ${escapeHtml(item.reason)}<br><small>${new Date(item.created_at).toLocaleString()}</small></span><span class="${item.points_delta > 0 ? 'positive' : 'negative'}">${item.points_delta > 0 ? '+' : ''}${item.points_delta} pts</span></li>`).join('')
+        : '<li class="empty">Every point adventure will show up here.</li>';
+      document.getElementById('dashboardStatus').textContent = '';
+    }
+
+    function rewardCard(reward, canArchive) {
+      const scope = reward.kid_scope === 'both' ? 'Edwin & Aimie' : reward.kid_scope;
+      return `<article class="reward-item">
+        ${reward.image_url ? `<img class="reward-image" src="${escapeHtml(reward.image_url)}" alt="" loading="lazy" />` : '<div class="reward-image" aria-hidden="true">🎁</div>'}
+        <div><h3>${escapeHtml(reward.title)}</h3><p>${escapeHtml(reward.description || 'A lovely wish!')}</p><p class="reward-meta">${Number(reward.cost_points)} points · ${escapeHtml(scope)}</p>
+        ${canArchive ? `<button class="small-button remove-button" type="button" onclick="deleteReward('${escapeHtml(reward.id)}')">Delete wish</button>` : ''}</div>
+      </article>`;
+    }
+
+    async function awardPoints(event) {
+      event.preventDefault();
+      const button = document.getElementById('awardButton');
+      const status = document.getElementById('awardStatus');
+      button.disabled = true;
+      status.textContent = 'Sending a little cheer...';
+      const kid = document.getElementById('awardKid').value;
+      try {
+        const result = await api('award-points', {
+          kid,
+          points: Number(document.getElementById('awardPoints').value),
+          reason: document.getElementById('awardReason').value.trim(),
+          adminCode: document.getElementById('adminCode').value
+        });
+        status.textContent = `${kid} now has ${Number(result.pointsBalance).toLocaleString()} points. Hooray!`;
+        document.getElementById('awardReason').value = '';
+        showCelebration(kid);
+        await loadDashboard();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function removePoints(event) {
+      event.preventDefault();
+      const button = document.getElementById('removeButton');
+      const status = document.getElementById('removeStatus');
+      const kid = document.getElementById('removeKid').value;
+      const points = Number(document.getElementById('removePoints').value);
+      const reason = document.getElementById('removeReason').value.trim();
+      if (!confirm(`Remove ${points} points from ${kid}? This will be recorded in the points history.`)) return;
+      button.disabled = true;
+      status.textContent = 'Updating the points jar...';
+      try {
+        const result = await api('remove-points', {
+          kid,
+          points,
+          reason,
+          adminCode: document.getElementById('removeAdminCode').value
+        });
+        status.textContent = `${points} points removed. ${kid} now has ${Number(result.pointsBalance).toLocaleString()} points.`;
+        document.getElementById('removePoints').value = '';
+        document.getElementById('removeReason').value = '';
+        document.getElementById('removeAdminCode').value = '';
+        await loadDashboard();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function createReward(event) {
+      event.preventDefault();
+      const button = document.getElementById('rewardButton');
+      const status = document.getElementById('rewardStatus');
+      const file = document.getElementById('rewardImageFile').files[0];
+      const imageUrl = document.getElementById('rewardImageUrl').value.trim();
+      if (file && imageUrl) { status.textContent = 'Choose an image file or a URL, not both.'; return; }
+      if (file && file.size > 5 * 1024 * 1024) { status.textContent = 'Images must be no larger than 5 MB.'; return; }
+      button.disabled = true;
+      status.textContent = 'Adding a new wish...';
+      try {
+        let imageData;
+        if (file) imageData = (await readAsDataUrl(file)).split(',')[1];
+        await api('create-reward', {
+          title: document.getElementById('rewardTitle').value.trim(),
+          description: document.getElementById('rewardDescription').value.trim(),
+          costPoints: Number(document.getElementById('rewardCost').value),
+          kidScope: document.getElementById('rewardScope').value,
+          imageUrl: imageUrl || null,
+          imageData: imageData || null,
+          imageType: file?.type || null,
+          adminCode: document.getElementById('rewardAdminCode').value
+        });
+        document.getElementById('rewardTitle').value = '';
+        document.getElementById('rewardDescription').value = '';
+        document.getElementById('rewardCost').value = '';
+        document.getElementById('rewardImageFile').value = '';
+        document.getElementById('rewardImageUrl').value = '';
+        clearImagePreview();
+        status.textContent = 'Wish added to the list! 🎉';
+        await loadDashboard();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function deleteReward(rewardId) {
+      const reward = dashboard.rewards.find(item => item.id === rewardId);
+      if (!reward) return;
+      const title = reward.title;
+      if (!confirm(`Delete “${title}” from the wish list? It will disappear from the shop, but past purchases will stay in the history.`)) return;
+      try {
+        const adminCode = prompt('Enter the parent verification code to delete this wish.');
+        if (adminCode === null) return;
+        await api('delete-reward', { rewardId, adminCode });
+        await loadDashboard();
+      } catch (error) {
+        document.getElementById('rewardStatus').textContent = error.message;
+      }
+    }
+
+    function showCelebration(kid) {
+      const overlay = document.getElementById('celebration');
+      document.getElementById('celebrationText').textContent = `Yay, ${kid}! ⭐🎉`;
+      overlay.querySelectorAll('.confetti').forEach(item => item.remove());
+      for (let index = 0; index < 32; index += 1) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti';
+        piece.textContent = ['✦', '★', '●', '♥'][index % 4];
+        piece.style.setProperty('--left', `${Math.random() * 100}%`);
+        piece.style.setProperty('--color', ['#f26c9b', '#7755d9', '#ffd66b', '#61cdb7'][index % 4]);
+        piece.style.setProperty('--size', `${14 + Math.random() * 17}px`);
+        piece.style.setProperty('--duration', `${900 + Math.random() * 800}ms`);
+        piece.style.setProperty('--drift', `${Math.random() * 160 - 80}px`);
+        overlay.append(piece);
+      }
+      overlay.classList.add('is-playing');
+      clearTimeout(celebrationTimer);
+      celebrationTimer = setTimeout(() => overlay.classList.remove('is-playing'), 1800);
+    }
+
+    function readAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the selected image.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function previewFile() {
+      const file = document.getElementById('rewardImageFile').files[0];
+      if (!file) return clearImagePreview();
+      document.getElementById('rewardImageUrl').value = '';
+      const preview = document.getElementById('rewardImagePreview');
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+    }
+
+    function previewUrl() {
+      const url = document.getElementById('rewardImageUrl').value.trim();
+      document.getElementById('rewardImageFile').value = '';
+      const preview = document.getElementById('rewardImagePreview');
+      if (!url) return clearImagePreview();
+      preview.src = url;
+      preview.onerror = clearImagePreview;
+      preview.onload = () => { preview.style.display = 'block'; };
+    }
+
+    function clearImagePreview() {
+      const preview = document.getElementById('rewardImagePreview');
+      if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
+      preview.removeAttribute('src');
+      preview.style.display = 'none';
+    }
+
+    init();
+  </script>
+  <script src="../utils/site-header.js"></script>
+</body>
+</html>
