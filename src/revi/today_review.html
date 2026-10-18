@@ -259,12 +259,12 @@
       let isMastered = false;
 
       if (remembered) {
-        newStage += 1;
-        if (newStage >= INTERVALS.length) {
+        if (item.stage >= INTERVALS.length) {
           isMastered = true;
           nextDate.setDate(nextDate.getDate() + 90); // Long archive
         } else {
-          nextDate.setDate(nextDate.getDate() + INTERVALS[newStage]);
+          newStage += 1;
+          nextDate.setDate(nextDate.getDate() + INTERVALS[item.stage]);
         }
       } else {
         newStage = 0;

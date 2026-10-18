@@ -162,6 +162,21 @@
             line-height: 1.6;
         }
 
+        .lesson-review-notice {
+            margin: -12px 0 28px;
+            padding: 16px 20px;
+            color: #243047;
+            background: #fff;
+            border: 2px solid #f3c96b;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .lesson-review-notice h2 { margin: 0 0 8px; color: #087477; font-size: 1.05rem; }
+        .lesson-review-notice ul { margin: 0; padding-left: 1.3rem; line-height: 1.7; }
+        .lesson-review-notice a { color: #087477; font-weight: 800; }
+        .lesson-review-notice a:hover, .lesson-review-notice a:focus-visible { color: #d94f62; }
+
         .section-heading {
             display: flex;
             align-items: baseline;
@@ -300,6 +315,7 @@
             </div>
         </header>
 
+        <section id="lesson-review-notice" class="lesson-review-notice" hidden aria-live="polite"></section>
         <div class="section-heading"><h2>🧠 Réviser efficacement</h2><span>8 outils pour progresser</span></div>
         <nav class="pages revision" aria-label="Outils de révision">
             <a href="src/revi/today_review.html">
@@ -390,7 +406,7 @@
             </a>
         </nav>
 
-        <div class="section-heading"><h2>🎹 Music</h2><span>1 page</span></div>
+        <div class="section-heading"><h2>🎹 Music</h2><span>4 pages</span></div>
         <nav class="pages music" aria-label="Ressource musicale">
             <a href="src/music/major_scales.html">
                 <span class="icon" aria-hidden="true">🎼</span>
@@ -402,6 +418,18 @@
                 <span class="icon" aria-hidden="true">🎹</span>
                 <span class="number">02</span>
                 <span class="title">Les gammes mineures au piano</span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="src/music/major_arpeggio.html">
+                <span class="icon" aria-hidden="true">🎵</span>
+                <span class="number">03</span>
+                <span class="title">Les arpèges majeurs au piano</span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="src/music/minor_arpeggio.html">
+                <span class="icon" aria-hidden="true">🎶</span>
+                <span class="number">04</span>
+                <span class="title">Les arpèges mineurs au piano</span>
                 <span class="arrow" aria-hidden="true">→</span>
             </a>
         </nav>
@@ -456,6 +484,7 @@
 
         <footer>Les pages sont consultables directement depuis ce répertoire.</footer>
     </main>
+    <script src="src/utils/lesson-revisions.js"></script>
     <script>
         const dateTime = document.getElementById('date-time');
         const weather = document.getElementById('weather');
@@ -486,12 +515,35 @@
                 authStatus.addEventListener('click', () => { location.href = 'src/revi/auth.html'; }, { once: true });
                 return;
             }
+            await loadTodayLessonReviews();
             authStatus.textContent = `Déconnexion (${session.user.email || 'compte'})`;
             authStatus.addEventListener('click', async () => {
                 authStatus.disabled = true;
                 await daydayupDb.auth.signOut();
                 location.reload();
             }, { once: true });
+        }
+
+        async function loadTodayLessonReviews() {
+            const notice = document.getElementById('lesson-review-notice');
+            const { data, error } = await daydayupDb.from('lessons').select('id, lesson, category, sub_category, revision_start_date').not('revision_start_date', 'is', null);
+            if (error) {
+                notice.hidden = false;
+                notice.innerHTML = `<p>Impossible de charger les révisions prévues : ${escapeHtml(error.message)}</p>`;
+                return;
+            }
+            const today = new Date();
+            const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const reviews = (data || []).flatMap(lesson => lessonRevisionSchedule(lesson.revision_start_date)
+                .filter(review => review.date === todayKey)
+                .map(review => ({ ...review, lesson })));
+            if (!reviews.length) return;
+            notice.hidden = false;
+            notice.innerHTML = `<h2>Révisions de leçons aujourd'hui</h2><ul>${reviews.map(({ stage, lesson }) => `<li>Révision étape ${stage} : <a href="src/revi/lessons.html#lesson-${encodeURIComponent(lesson.id)}">${escapeHtml(lessonRevisionTitle(lesson))}</a></li>`).join('')}</ul>`;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
         }
 
         updateDateTime();

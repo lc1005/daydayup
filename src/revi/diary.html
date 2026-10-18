@@ -10,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js"></script>
+  <script src="../utils/lesson-revisions.js"></script>
   <style>
     :root { --ink: #243047; --muted: #637086; --paper: #fffaf0; --teal: #087477; --coral: #f26b5e; --yellow: #ffd166; --line: #dce5e3; }
     * { box-sizing: border-box; }
@@ -35,8 +36,11 @@
     .day-button.is-outside { color: #aab5b5; background: #f7faf8; }
     .day-button.is-today::before { position: absolute; top: 4px; right: 5px; width: 5px; height: 5px; content: ""; background: var(--coral); border-radius: 50%; }
     .day-button.is-selected { color: #fff; background: var(--teal); border-color: var(--teal); box-shadow: 0 4px 0 #b9e6df; }
-    .day-button.has-entry::after { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; content: ""; background: var(--yellow); border-radius: 50%; transform: translateX(-50%); }
-    .day-button.is-selected.has-entry::after { background: #fff; }
+    .calendar-markers { position: absolute; right: 3px; bottom: 5px; left: 3px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+    .calendar-marker { width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; }
+    .diary-marker { background: #f26b5e; }
+    .lesson-marker { background: #22c55e; }
+    .day-button.is-selected .calendar-marker { outline: 1px solid rgba(255, 255, 255, .7); }
     .calendar-note { margin: 14px 0 0; color: var(--muted); font-size: .78rem; }
     .entry-panel { min-height: 420px; padding: 24px; }
     .entry-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
@@ -97,7 +101,7 @@
         </div>
         <div class="weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
         <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Calendrier mensuel"></div>
-        <p class="calendar-note"><span aria-hidden="true">●</span> Une pastille indique une journée écrite.</p>
+        <p class="calendar-note"><span class="diary-marker calendar-marker inline-block align-middle" aria-hidden="true"></span> Journal écrit <span class="lesson-marker calendar-marker ml-2 inline-block align-middle" aria-hidden="true"></span> Révision de leçon (une pastille par leçon)</p>
       </section>
 
       <section class="panel entry-panel" aria-labelledby="entryTitle">
@@ -108,6 +112,7 @@
           </div>
           <span id="entryState" class="entry-state"></span>
         </div>
+        <section id="lessonReviewJournal" class="hidden mb-5 rounded-xl border border-indigo-200 bg-indigo-50 p-4" aria-label="Révisions de leçons prévues"></section>
         <div id="entryLoading" class="empty-state">Chargement du journal...</div>
         <div id="entryView" class="hidden">
           <div id="entryContent" class="entry-content"></div>
@@ -143,14 +148,32 @@
     let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     let currentEntry = null;
     let diaryDates = new Set();
+    let lessonReviewsByDate = new Map();
 
     async function init() {
       if (!await requireAuth()) return;
       editor = new Quill('#editor', { theme: 'snow', placeholder: 'Écrivez votre journée...', modules: { toolbar: { container: editorToolbar, handlers: { image: insertImage } } } });
       editor.root.addEventListener('paste', pasteImage);
+      await loadLessonReviews();
       await loadDiaryDates();
       renderCalendar();
       await loadEntry(selectedDate);
+    }
+
+    async function loadLessonReviews() {
+      const { data, error } = await db.from('lessons').select('id, lesson, category, sub_category, revision_start_date').not('revision_start_date', 'is', null);
+      if (error) {
+        const journal = document.getElementById('lessonReviewJournal');
+        journal.classList.remove('hidden');
+        journal.innerHTML = `<p class="text-sm text-rose-700">Impossible de charger les révisions de leçons : ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+      lessonReviewsByDate = new Map();
+      (data || []).forEach(lesson => lessonRevisionSchedule(lesson.revision_start_date).forEach(review => {
+        const reviews = lessonReviewsByDate.get(review.date) || [];
+        reviews.push({ ...review, lesson });
+        lessonReviewsByDate.set(review.date, reviews);
+      }));
     }
 
     async function loadDiaryDates() {
@@ -164,6 +187,7 @@
     async function loadEntry(entryDate) {
       selectedDate = entryDate;
       renderCalendar();
+      renderLessonReviewJournal(entryDate);
       showLoading();
       const { data, error } = await db.from('diary_entries').select('id, content, entry_date').eq('entry_date', entryDate).maybeSingle();
       if (error) { setStatus('Impossible de charger cette journée.'); return; }
@@ -183,6 +207,17 @@
       document.getElementById('entryLoading').classList.add('hidden');
     }
 
+    function renderLessonReviewJournal(entryDate) {
+      const journal = document.getElementById('lessonReviewJournal');
+      const reviews = lessonReviewsByDate.get(entryDate) || [];
+      if (!reviews.length) {
+        if (!journal.querySelector('.text-rose-700')) journal.classList.add('hidden');
+        return;
+      }
+      journal.classList.remove('hidden');
+      journal.innerHTML = `<h3 class="mb-2 font-bold text-indigo-900">Révisions de leçons prévues</h3><ul class="list-disc space-y-1 pl-5 text-sm text-indigo-900">${reviews.map(({ stage, lesson }) => `<li>Révision étape ${stage} : <a class="font-semibold underline hover:text-indigo-700" href="lessons.html#lesson-${encodeURIComponent(lesson.id)}">${escapeHtml(lessonRevisionTitle(lesson))}</a></li>`).join('')}</ul>`;
+    }
+
     function renderCalendar() {
       const title = document.getElementById('monthTitle');
       title.textContent = monthFormatter.format(visibleMonth);
@@ -200,8 +235,11 @@
         if (outside) classes.push('is-outside');
         if (key === selectedDate) classes.push('is-selected');
         if (key === dateKey(today)) classes.push('is-today');
-        if (diaryDates.has(key)) classes.push('has-entry');
-        cells.push(`<button type="button" class="${classes.join(' ')}" onclick="selectDate('${key}')" aria-label="${escapeHtml(dateFormatter.format(date))}" aria-pressed="${key === selectedDate}">${date.getDate()}</button>`);
+        const lessonReviewCount = lessonReviewsByDate.get(key)?.length || 0;
+        const hasDiaryEntry = diaryDates.has(key);
+        const markerLabel = [hasDiaryEntry ? 'journal écrit' : '', lessonReviewCount ? `${lessonReviewCount} révision${lessonReviewCount > 1 ? 's' : ''} de leçon` : ''].filter(Boolean).join(', ');
+        const markers = `${hasDiaryEntry ? '<span class="calendar-marker diary-marker"></span>' : ''}${'<span class="calendar-marker lesson-marker"></span>'.repeat(lessonReviewCount)}`;
+        cells.push(`<button type="button" class="${classes.join(' ')}" onclick="selectDate('${key}')" aria-label="${escapeHtml(dateFormatter.format(date))}${markerLabel ? `, ${markerLabel}` : ''}" aria-pressed="${key === selectedDate}">${date.getDate()}${markers ? `<span class="calendar-markers" aria-hidden="true">${markers}</span>` : ''}</button>`);
       }
       grid.innerHTML = cells.join('');
     }

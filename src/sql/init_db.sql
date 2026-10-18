@@ -64,6 +64,7 @@ create table if not exists public.lessons (
   lesson text not null,
   exercise text not null,
   notes text,
+  revision_start_date date,
   stage int default 0 not null,
   next_review_at timestamptz default now() not null,
   last_reviewed_at timestamptz,

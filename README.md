@@ -10,6 +10,8 @@ La page d'accueil est [index.html](index.html). Elle donne accès aux frises sui
 - [Le Moyen Âge](src/hist/Frise_Moyen_Age_Interactive_Wiki.html) : frise chronologique interactive du Moyen Âge.
 - [Les Temps modernes](src/hist/Frise_Temps_Modernes_Interactive_Wiki.html) : frise chronologique interactive des Temps modernes.
 - [Les souverains de France](src/hist/Tous%20les%20Souverains%20de%20France.html) : chronologie exhaustive et synchronisée de la France et des Plantagenêt.
+- [Les gammes et arpèges au piano](src/music/major_scales.html) : gammes majeures et mineures, arpèges majeurs et mineurs.
+- [Les téléchargements](src/utils/download.html) : bibliothèque de fichiers publique, organisée par dossiers et gérée par les comptes connectés.
 - [Le carnet des erreurs](src/revi/error_notes.html) : révision des erreurs par catégorie, avec synchronisation Supabase.
 - [La révon du jour](src/revi/today_review.html) : cartes dues, filtrables par type de contenu.
 - [Mon journal](src/revi/diary.html) : calendrier mensuel et journal quotidien avec éditeur riche et images.
@@ -72,6 +74,14 @@ La fonction exige une session DayDayUp; l'ajout ou le retrait de points, ainsi q
 
 ### Configuration Supabase
 
+La bibliothèque de fichiers utilise le bucket public `daydayup-downloads` et les tables
+`download_folders` et `download_files`. Exécutez
+`src/sql/upgrade_download_library_20261018.sql` dans l'éditeur SQL Supabase.
+Les visiteurs peuvent consulter et télécharger les fichiers; un compte connecté est
+nécessaire pour téléverser des fichiers (50 Mo maximum), créer, renommer ou supprimer
+des dossiers et déplacer ou supprimer des fichiers. Un dossier doit être vide avant
+de pouvoir être supprimé.
+
 Pour utiliser les pages de révision, exécutez aussi `src/sql/upgrade_auth_per_user_reviews_20260920.sql`
 dans l'éditeur SQL Supabase, puis activez l'inscription par e-mail dans Authentication > Providers.
 Les erreurs, le vocabulaire et les leçons deviennent privés à chaque compte. Le catalogue des
@@ -93,6 +103,9 @@ La page [Leçons et exercices](src/revi/lessons.html) utilise la table publique
 vocabulaire), Mathématiques (numération, calcul, géométrie), Anglais (grammaire),
 Histoire et Géographie. Exécutez `src/sql/upgrade_lessons_20260920.sql` dans
 l'éditeur SQL Supabase pour créer la table et l'ajouter aux révisions du jour.
+Pour planifier les dates de révision des leçons et afficher les rappels dans le
+journal et sur l'accueil, exécutez aussi
+`src/sql/upgrade_lesson_revision_dates_20261014.sql`.
 
 La page [Mon journal](src/revi/diary.html) utilise la table privée `diary_entries`.
 Exécutez `src/sql/upgrade_diary_20260924.sql` dans l'éditeur SQL Supabase avant

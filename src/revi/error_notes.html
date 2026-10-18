@@ -119,7 +119,7 @@
       </div>
       <div class="flex items-center gap-3">
         <a href="../../index.html" class="text-sm text-slate-600 hover:text-indigo-600">Accueil</a>
-        <button onclick="toggleModal(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg transition shadow">
+        <button onclick="prepareNewMistake()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg transition shadow">
           + Ajouter une erreur
         </button>
       </div>
@@ -182,8 +182,12 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Sous-catégorie *</label>
-            <select id="addSubCategory" required class="w-full border rounded-lg p-2 text-sm"></select>
+            <select id="addSubCategory" class="w-full border rounded-lg p-2 text-sm"></select>
           </div>
+        </div>
+        <div>
+          <label for="addCustomSubCategory" class="block text-xs font-bold text-slate-600 mb-1">Ou ajouter une nouvelle sous-catégorie</label>
+          <input type="text" id="addCustomSubCategory" maxlength="80" placeholder="Ex. : accords du participe passé" class="w-full border rounded-lg p-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Énoncé de l'erreur *</label>
@@ -267,6 +271,7 @@
         return;
       }
       allMistakes = data || [];
+      onCategoryChange();
       renderMistakes();
     }
 
@@ -298,8 +303,8 @@
         <div class="mistake-card bg-white rounded-xl border border-slate-200 p-5 shadow-sm transition hover:shadow-md">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-indigo-50 text-indigo-700 uppercase">${item.category}</span>
-              <span class="px-2 py-0.5 text-xs font-medium rounded bg-slate-100 text-slate-600">${item.sub_category}</span>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-indigo-50 text-indigo-700 uppercase">${escapeHtml(item.category)}</span>
+              <span class="px-2 py-0.5 text-xs font-medium rounded bg-slate-100 text-slate-600">${escapeHtml(item.sub_category)}</span>
               ${renderTags(item.notes)}
             </div>
             <div class="flex items-center gap-3">
@@ -342,8 +347,14 @@
       e.preventDefault();
       const questionHtml = questionEditor.root.innerHTML;
       const answerHtml = answerEditor.root.innerHTML;
+      const customSubCategory = document.getElementById('addCustomSubCategory').value.trim();
+      const subCategory = customSubCategory || document.getElementById('addSubCategory').value;
       if (!stripHtml(questionHtml).trim() || !stripHtml(answerHtml).trim()) {
         alert('Veuillez renseigner l’énoncé et la réponse.');
+        return;
+      }
+      if (!subCategory) {
+        alert('Veuillez choisir ou saisir une sous-catégorie.');
         return;
       }
       const saveBtn = document.getElementById('saveBtn');
@@ -352,7 +363,7 @@
 
       const payload = {
         category: document.getElementById('addCategory').value,
-        sub_category: document.getElementById('addSubCategory').value,
+        sub_category: subCategory,
         question: questionHtml,
         answer: answerHtml,
         notes: normalizeTags(document.getElementById('addNotes').value)
@@ -376,6 +387,7 @@
         renderMistakes();
         toggleModal(false);
         document.getElementById('addForm').reset();
+        document.getElementById('addCustomSubCategory').value = '';
         questionEditor.setContents([]);
         answerEditor.setContents([]);
         onModalCategoryChange();
@@ -392,6 +404,7 @@
       document.getElementById('addCategory').value = item.category;
       onModalCategoryChange();
       document.getElementById('addSubCategory').value = item.sub_category;
+      document.getElementById('addCustomSubCategory').value = '';
       document.getElementById('addNotes').value = item.notes || '';
       questionEditor.clipboard.dangerouslyPasteHTML(item.question || '');
       answerEditor.clipboard.dangerouslyPasteHTML(item.answer || '');
@@ -414,28 +427,37 @@
     function onCategoryChange() {
       const cat = document.getElementById('filterCategory').value;
       const subSelect = document.getElementById('filterSubCategory');
+      const selected = subSelect.value;
       subSelect.innerHTML = '<option value="">Toutes les sous-catégories</option>';
-      if (cat && SUB_CATEGORIES[cat]) {
-        SUB_CATEGORIES[cat].forEach(sub => {
-          subSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
-        });
-      }
+      const subCategories = new Set(SUB_CATEGORIES[cat] || []);
+      allMistakes.filter(item => !cat || item.category === cat).forEach(item => subCategories.add(item.sub_category));
+      subCategories.forEach(sub => subSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`));
+      subSelect.value = selected;
       renderMistakes();
     }
 
     function onModalCategoryChange() {
       const cat = document.getElementById('addCategory').value;
       const subSelect = document.getElementById('addSubCategory');
+      const selected = subSelect.value;
       subSelect.innerHTML = '';
-      if (cat && SUB_CATEGORIES[cat]) {
-        SUB_CATEGORIES[cat].forEach(sub => {
-          subSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
-        });
-      }
+      const subCategories = new Set([...(SUB_CATEGORIES[cat] || []), ...allMistakes.filter(item => item.category === cat).map(item => item.sub_category)]);
+      subCategories.forEach(sub => subSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`));
+      if (subCategories.has(selected)) subSelect.value = selected;
     }
 
     function initSubCategoryOptions() {
       onModalCategoryChange();
+      onCategoryChange();
+    }
+
+    function prepareNewMistake() {
+      document.getElementById('addForm').reset();
+      document.getElementById('addCustomSubCategory').value = '';
+      questionEditor.setContents([]);
+      answerEditor.setContents([]);
+      onModalCategoryChange();
+      toggleModal(true);
     }
 
     function toggleModal(show) {
@@ -448,7 +470,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
     function insertEmoji(emoji, editorName) {

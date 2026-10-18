@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DayDayUp | Téléchargements</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../revi/auth.js"></script>
     <style>
         :root {
             --ink: #243047;
@@ -31,38 +33,52 @@
         }
 
         main { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
-
-        header {
-            margin-bottom: 24px;
-            padding: 18px 0 8px;
-            border-bottom: 2px solid var(--line);
-            background: transparent;
-        }
-
+        header { margin-bottom: 24px; padding: 18px 0 8px; border-bottom: 2px solid var(--line); background: transparent; }
         .eyebrow { margin: 0 0 8px; color: var(--teal-dark); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
         h1 { max-width: 620px; margin: 0; color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1; }
-
-        .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 30px 0 13px; }
         h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+        .panel { margin-top: 20px; padding: clamp(16px, 3vw, 24px); background: #ffffffed; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+        .panel-heading, .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+        .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+        .section-heading { margin: 30px 0 13px; }
         .section-heading span { color: var(--muted); font-size: .86rem; font-weight: 700; }
-
-        .file-list { display: grid; gap: 14px; }
-        .file-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 5px 0 #e2e5ec; }
+        .drop-zone { display: grid; min-height: 155px; place-content: center; gap: 8px; padding: 20px; color: var(--muted); background: #f8ffff; border: 2px dashed #9ecfd0; border-radius: 15px; text-align: center; transition: background 140ms ease, border-color 140ms ease; }
+        .drop-zone.is-dragging { background: #e7fafa; border-color: var(--teal); }
+        .drop-zone strong { color: var(--ink); font-size: 1.03rem; }
+        .drop-zone input { justify-self: center; max-width: 100%; }
+        .upload-destination { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+        .upload-destination select { min-height: 38px; max-width: 100%; padding: 6px 10px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-weight: 400; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; }
+        .toolbar button, .toolbar a, .actions a, .actions button, .folder-open { min-height: 38px; padding: 8px 12px; color: var(--ink); background: #fff7df; border: 1px solid #efd99b; border-radius: 10px; font: inherit; font-size: .82rem; font-weight: 800; text-decoration: none; cursor: pointer; }
+        .toolbar button:first-child { color: #fff; background: var(--teal); border-color: var(--teal-dark); }
+        .toolbar button:hover, .toolbar button:focus-visible, .toolbar a:hover, .toolbar a:focus-visible, .actions a:hover, .actions a:focus-visible, .actions button:hover, .actions button:focus-visible, .folder-open:hover, .folder-open:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+        button:disabled { cursor: wait; opacity: .6; }
+        .folder-list, .file-list { display: grid; gap: 12px; }
+        .folder-item, .file-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 15px 17px; background: var(--card); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 4px 0 #e2e5ec; }
+        .folder-main { display: flex; min-width: 0; align-items: center; gap: 10px; }
+        .folder-open { color: var(--teal-dark); background: #edfbfa; border-color: #b9e2e1; font-size: .95rem; }
+        .folder-name, .file-name { margin: 0; overflow-wrap: anywhere; font-size: 1rem; font-weight: 800; }
         .file-kind { margin: 0 0 5px; color: var(--teal-dark); font-size: .75rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-        .file-name { margin: 0; overflow-wrap: anywhere; font-size: 1.08rem; font-weight: 800; }
-        .file-path { margin: 7px 0 0; color: var(--muted); font-size: .83rem; }
+        .file-path { margin: 7px 0 0; color: var(--muted); font-size: .83rem; overflow-wrap: anywhere; }
         .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-        .actions a, .actions button { min-height: 38px; padding: 8px 12px; color: var(--ink); background: #fff7df; border: 1px solid #efd99b; border-radius: 10px; font: inherit; font-size: .82rem; font-weight: 800; text-decoration: none; cursor: pointer; }
         .actions a:first-child { color: #fff; background: var(--teal); border-color: var(--teal-dark); }
-        .actions a:hover, .actions a:focus-visible, .actions button:hover, .actions button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
-        .empty { padding: 24px; color: var(--muted); background: #fff; border: 1px dashed #cbd3df; border-radius: 14px; }
+        .actions select { max-width: 180px; min-height: 38px; padding: 6px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: .8rem; }
+        .actions .danger, .folder-actions .danger { color: #9c3158; background: #ffe3ec; border-color: #f2c2d2; }
+        .folder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+        .breadcrumb { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 0 0 13px; color: var(--muted); font-size: .88rem; }
+        .breadcrumb button { padding: 3px 0; color: var(--teal-dark); background: none; border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+        .empty { padding: 22px; color: var(--muted); background: #fff; border: 1px dashed #cbd3df; border-radius: 14px; text-align: center; }
+        .notice { min-height: 1.3em; margin: 10px 0 0; color: var(--muted); font-size: .86rem; }
+        .notice.error { color: #a82c3a; }
+        .hidden { display: none !important; }
         footer { margin-top: 34px; color: var(--muted); font-size: .78rem; text-align: center; }
 
         @media (max-width: 650px) {
             main { width: min(100% - 20px, 980px); padding-top: 18px; }
-            header { border-radius: 22px; }
-            .file-item { grid-template-columns: 1fr; }
-            .actions { justify-content: flex-start; }
+            .file-item, .folder-item { grid-template-columns: 1fr; }
+            .actions, .folder-actions { justify-content: flex-start; }
+            .panel-heading { display: block; }
+            .panel-heading .toolbar { margin-top: 12px; }
         }
     </style>
 </head>
@@ -73,20 +89,306 @@
             <h1>Fichiers à télécharger</h1>
         </header>
 
-        <div class="section-heading">
-            <h2>📁 Fichiers disponibles</h2>
-            <span id="file-count">1 fichier</span>
-        </div>
-        <section id="file-list" class="file-list" aria-label="Fichiers disponibles"></section>
+        <section id="management" class="panel hidden" aria-labelledby="management-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="management-title">Ajouter des fichiers</h2>
+                    <p>Déposez plusieurs fichiers ou choisissez-les, puis indiquez leur dossier de destination.</p>
+                </div>
+            </div>
+            <div id="drop-zone" class="drop-zone">
+                <strong>Glissez-déposez vos fichiers ici</strong>
+                <span>ou choisissez des fichiers sur votre appareil</span>
+                <input id="file-input" type="file" multiple aria-label="Choisir des fichiers à téléverser">
+            </div>
+            <div class="upload-destination">
+                <label for="upload-folder-select">Dossier de destination</label>
+                <select id="upload-folder-select"></select>
+            </div>
+            <div class="toolbar">
+                <button id="upload-button" type="button">Téléverser les fichiers</button>
+                <button id="add-folder-button" type="button">Ajouter un dossier</button>
+            </div>
+            <p id="management-status" class="notice" role="status" aria-live="polite"></p>
+        </section>
+        <p id="guest-notice" class="notice">Connectez-vous pour ajouter des fichiers et gérer les dossiers. <a id="login-link" href="../revi/auth.html">Se connecter</a></p>
 
-        <footer>Les fichiers sont servis depuis le dossier <strong>src/ress</strong>.</footer>
+        <section class="panel" aria-labelledby="available-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="available-title">📁 Fichiers disponibles</h2>
+                    <p>Parcourez les dossiers et ouvrez ou téléchargez les fichiers.</p>
+                </div>
+                <span id="file-count">Chargement…</span>
+            </div>
+            <nav id="breadcrumb" class="breadcrumb" aria-label="Chemin du dossier"></nav>
+            <div id="folder-list" class="folder-list"></div>
+            <div class="section-heading">
+                <h2 id="current-folder-title">Fichiers</h2>
+            </div>
+            <section id="file-list" class="file-list" aria-label="Fichiers disponibles"></section>
+            <p id="list-status" class="notice" role="status" aria-live="polite"></p>
+        </section>
+
+        <footer>Les fichiers téléversés sont stockés dans Supabase.</footer>
     </main>
     <script>
-        const files = [
-            { name: 'conjugaison_empty.pdf', path: '../ress/conjugaison_empty.pdf', type: 'PDF' }
-        ];
+        const BUCKET = 'daydayup-downloads';
+        const MAX_FILE_SIZE = 50 * 1024 * 1024;
+        const fileInput = document.getElementById('file-input');
+        const uploadFolderSelect = document.getElementById('upload-folder-select');
+        const folderList = document.getElementById('folder-list');
         const fileList = document.getElementById('file-list');
         const fileCount = document.getElementById('file-count');
+        const breadcrumb = document.getElementById('breadcrumb');
+        const managementStatus = document.getElementById('management-status');
+        const listStatus = document.getElementById('list-status');
+        const folders = [];
+        const files = [];
+        let currentFolderId = null;
+        let uploadFolderId = null;
+        let currentUser = null;
+
+        function setStatus(element, message, isError = false) {
+            element.textContent = message;
+            element.classList.toggle('error', isError);
+        }
+
+        function makeButton(label, action, className = '') {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            if (className) button.className = className;
+            button.addEventListener('click', action);
+            return button;
+        }
+
+        async function runManagementAction(action) {
+            try {
+                await action();
+            } catch (error) {
+                const detail = error instanceof Error ? error.message : String(error);
+                setStatus(managementStatus, `Opération impossible : ${detail}`, true);
+            }
+        }
+
+        function getFolderName(folderId) {
+            return folders.find(folder => folder.id === folderId)?.name ?? 'Racine';
+        }
+
+        function renderBreadcrumb() {
+            breadcrumb.replaceChildren();
+            const rootButton = makeButton('Racine', () => {
+                currentFolderId = null;
+                renderInventory();
+            });
+            breadcrumb.append(rootButton);
+
+            const ancestors = [];
+            let folder = folders.find(item => item.id === currentFolderId);
+            while (folder) {
+                ancestors.unshift(folder);
+                folder = folders.find(item => item.id === folder.parent_id);
+            }
+            for (const ancestor of ancestors) {
+                const separator = document.createElement('span');
+                separator.textContent = '›';
+                const button = makeButton(ancestor.name, () => {
+                    currentFolderId = ancestor.id;
+                    renderInventory();
+                });
+                breadcrumb.append(separator, button);
+            }
+        }
+
+        function renderFolders() {
+            folderList.replaceChildren();
+            const children = folders
+                .filter(folder => folder.parent_id === currentFolderId)
+                .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+
+            if (!children.length) {
+                return;
+            }
+
+            for (const folder of children) {
+                const item = document.createElement('article');
+                item.className = 'folder-item';
+                const main = document.createElement('div');
+                main.className = 'folder-main';
+                const open = makeButton(`📁 ${folder.name}`, () => {
+                    currentFolderId = folder.id;
+                    renderInventory();
+                });
+                open.className = 'folder-open';
+                main.append(open);
+                item.append(main);
+
+                if (currentUser) {
+                    const actions = document.createElement('div');
+                    actions.className = 'folder-actions';
+                    actions.append(
+                        makeButton('Renommer', () => runManagementAction(() => renameFolder(folder))),
+                        makeButton('Supprimer', () => runManagementAction(() => removeFolder(folder)), 'danger')
+                    );
+                    item.append(actions);
+                }
+                folderList.append(item);
+            }
+        }
+
+        function makeFileItem(file) {
+            const item = document.createElement('article');
+            item.className = 'file-item';
+            const details = document.createElement('div');
+            const kind = document.createElement('p');
+            kind.className = 'file-kind';
+            kind.textContent = file.name.split('.').pop()?.toUpperCase() || 'FICHIER';
+            const name = document.createElement('h3');
+            name.className = 'file-name';
+            name.textContent = file.name;
+            const path = document.createElement('p');
+            path.className = 'file-path';
+            path.textContent = `${formatBytes(file.size_bytes)} · ${getFolderName(file.folder_id)}`;
+            details.append(kind, name, path);
+
+            const actions = document.createElement('div');
+            actions.className = 'actions';
+            const url = daydayupDb.storage.from(BUCKET).getPublicUrl(file.id).data.publicUrl;
+            const view = document.createElement('a');
+            view.href = url;
+            view.target = '_blank';
+            view.rel = 'noopener';
+            view.textContent = 'Voir';
+            const download = document.createElement('a');
+            download.href = makeDownloadUrl(url, file.name);
+            download.download = file.name;
+            download.textContent = 'Télécharger';
+            actions.append(view, download);
+
+            if (file.content_type === 'application/pdf') {
+                actions.append(makeButton('Imprimer', () => printFile(url)));
+            }
+
+            if (currentUser) {
+                const moveSelect = document.createElement('select');
+                moveSelect.setAttribute('aria-label', `Déplacer ${file.name} vers un dossier`);
+                const rootOption = document.createElement('option');
+                rootOption.value = '';
+                rootOption.textContent = 'Racine';
+                moveSelect.append(rootOption);
+                for (const folder of folders.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'))) {
+                    const option = document.createElement('option');
+                    option.value = folder.id;
+                    option.textContent = getFolderPath(folder.id);
+                    option.selected = folder.id === file.folder_id;
+                    moveSelect.append(option);
+                }
+                const moveButton = makeButton('Déplacer', () => runManagementAction(() => moveFile(file, moveSelect.value || null)));
+                actions.append(moveSelect, moveButton, makeButton('Supprimer', () => runManagementAction(() => removeFile(file)), 'danger'));
+            }
+
+            item.append(details, actions);
+            return item;
+        }
+
+        function getFolderPath(folderId) {
+            const names = [];
+            let folder = folders.find(item => item.id === folderId);
+            while (folder) {
+                names.unshift(folder.name);
+                folder = folders.find(item => item.id === folder.parent_id);
+            }
+            return names.join(' / ');
+        }
+
+        function renderUploadFolderOptions() {
+            uploadFolderSelect.replaceChildren();
+            const rootOption = document.createElement('option');
+            rootOption.value = '';
+            rootOption.textContent = 'Racine';
+            uploadFolderSelect.append(rootOption);
+            for (const folder of folders.slice().sort((a, b) =>
+                getFolderPath(a.id).localeCompare(getFolderPath(b.id), 'fr')
+            )) {
+                const option = document.createElement('option');
+                option.value = folder.id;
+                option.textContent = getFolderPath(folder.id);
+                uploadFolderSelect.append(option);
+            }
+            if (uploadFolderId !== null && !folders.some(folder => folder.id === uploadFolderId)) {
+                uploadFolderId = null;
+            }
+            uploadFolderSelect.value = uploadFolderId ?? '';
+        }
+
+        function renderFiles() {
+            fileList.replaceChildren();
+            const visibleFiles = files
+                .filter(file => file.folder_id === currentFolderId)
+                .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+            fileCount.textContent = `${visibleFiles.length} fichier${visibleFiles.length > 1 ? 's' : ''}`;
+            document.getElementById('current-folder-title').textContent =
+                currentFolderId === null ? 'Fichiers' : `Fichiers de « ${getFolderName(currentFolderId)} »`;
+            if (!visibleFiles.length) {
+                const empty = document.createElement('p');
+                empty.className = 'empty';
+                empty.textContent = 'Aucun fichier dans ce dossier pour le moment.';
+                fileList.append(empty);
+                return;
+            }
+            for (const file of visibleFiles) {
+                fileList.append(makeFileItem(file));
+            }
+        }
+
+        function renderInventory() {
+            renderBreadcrumb();
+            renderFolders();
+            renderUploadFolderOptions();
+            renderFiles();
+        }
+
+        async function loadInventory() {
+            setStatus(listStatus, '');
+            let folderResult;
+            let fileResult;
+            try {
+                [folderResult, fileResult] = await Promise.all([
+                    daydayupDb.from('download_folders').select('id, name, parent_id').order('name'),
+                    daydayupDb.from('download_files').select('id, name, folder_id, content_type, size_bytes').order('name')
+                ]);
+            } catch (error) {
+                const detail = error instanceof Error ? error.message : String(error);
+                setStatus(listStatus, `Impossible de charger les fichiers : ${detail}`, true);
+                renderInventory();
+                fileCount.textContent = 'Indisponible';
+                return;
+            }
+            if (folderResult.error || fileResult.error) {
+                const error = folderResult.error || fileResult.error;
+                setStatus(listStatus, `Impossible de charger les fichiers : ${error.message}`, true);
+                renderInventory();
+                fileCount.textContent = 'Indisponible';
+                return;
+            }
+            folders.splice(0, folders.length, ...folderResult.data);
+            files.splice(0, files.length, ...fileResult.data);
+            if (currentFolderId && !folders.some(folder => folder.id === currentFolderId)) currentFolderId = null;
+            renderInventory();
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return `${bytes} o`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+            return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+        }
+
+        function makeDownloadUrl(path, filename) {
+            const url = new URL(path);
+            url.searchParams.set('download', filename);
+            return url.href;
+        }
 
         function printFile(path) {
             const printWindow = window.open(path, '_blank');
@@ -94,25 +396,180 @@
             printWindow.addEventListener('load', () => printWindow.print(), { once: true });
         }
 
-        fileCount.textContent = `${files.length} fichier${files.length > 1 ? 's' : ''}`;
-        fileList.innerHTML = files.length ? files.map((file) => `
-            <article class="file-item">
-                <div>
-                    <p class="file-kind">${file.type}</p>
-                    <h3 class="file-name">${file.name}</h3>
-                    <p class="file-path">${file.path}</p>
-                </div>
-                <div class="actions">
-                    <a href="${file.path}" target="_blank" rel="noopener">Voir</a>
-                    <a href="${file.path}" download>Télécharger</a>
-                    <button type="button" data-print="${file.path}">Imprimer</button>
-                </div>
-            </article>
-        `).join('') : '<p class="empty">Aucun fichier disponible pour le moment.</p>';
+        async function uploadFiles() {
+            const selectedFiles = Array.from(fileInput.files ?? []);
+            if (!selectedFiles.length) {
+                setStatus(managementStatus, 'Choisissez ou déposez au moins un fichier.', true);
+                return;
+            }
+            const uploadButton = document.getElementById('upload-button');
+            uploadButton.disabled = true;
+            const outcomes = [];
+            try {
+                for (const file of selectedFiles) {
+                    if (file.size > MAX_FILE_SIZE) {
+                        outcomes.push(`${file.name} : taille supérieure à 50 Mo.`);
+                        continue;
+                    }
+                    const id = crypto.randomUUID();
+                    const uploadResult = await daydayupDb.storage.from(BUCKET).upload(id, file, {
+                        contentType: file.type || 'application/octet-stream',
+                        upsert: false
+                    });
+                    if (uploadResult.error) {
+                        outcomes.push(`${file.name} : ${uploadResult.error.message}`);
+                        continue;
+                    }
+                    const insertResult = await daydayupDb.from('download_files').insert({
+                        id,
+                        name: file.name,
+                        folder_id: uploadFolderId,
+                        content_type: file.type || 'application/octet-stream',
+                        size_bytes: file.size
+                    });
+                    if (insertResult.error) {
+                        const cleanup = await daydayupDb.storage.from(BUCKET).remove([id]);
+                        outcomes.push(cleanup.error
+                            ? `${file.name} : ${insertResult.error.message}; nettoyage impossible : ${cleanup.error.message}`
+                            : `${file.name} : ${insertResult.error.message}`);
+                        continue;
+                    }
+                    outcomes.push(`${file.name} : téléversé.`);
+                }
+                await loadInventory();
+                setStatus(managementStatus, outcomes.join(' '), outcomes.some(result => !result.includes('téléversé.')));
+            } finally {
+                fileInput.value = '';
+                uploadButton.disabled = false;
+            }
+        }
 
-        fileList.querySelectorAll('[data-print]').forEach((button) => {
-            button.addEventListener('click', () => printFile(button.dataset.print));
+        async function addFolder() {
+            const name = window.prompt('Nom du nouveau dossier :')?.trim();
+            if (!name) return;
+            if (name.includes('/') || name === '.' || name === '..') {
+                setStatus(managementStatus, 'Le nom ne peut pas contenir « / » ni être « . » ou « .. ».', true);
+                return;
+            }
+            const result = await daydayupDb.from('download_folders').insert({
+                name,
+                parent_id: currentFolderId
+            });
+            if (result.error) {
+                setStatus(managementStatus, `Impossible de créer le dossier : ${result.error.message}`, true);
+                return;
+            }
+            setStatus(managementStatus, `Dossier « ${name} » créé.`);
+            await loadInventory();
+        }
+
+        async function renameFolder(folder) {
+            const name = window.prompt('Nouveau nom du dossier :', folder.name)?.trim();
+            if (!name || name === folder.name) return;
+            if (name.includes('/') || name === '.' || name === '..') {
+                setStatus(managementStatus, 'Le nom ne peut pas contenir « / » ni être « . » ou « .. ».', true);
+                return;
+            }
+            const result = await daydayupDb.from('download_folders').update({ name }).eq('id', folder.id);
+            if (result.error) {
+                setStatus(managementStatus, `Impossible de renommer le dossier : ${result.error.message}`, true);
+                return;
+            }
+            setStatus(managementStatus, `Dossier renommé en « ${name} ».`);
+            await loadInventory();
+        }
+
+        async function removeFolder(folder) {
+            if (!window.confirm(`Supprimer le dossier « ${folder.name} » ? Il doit être vide.`)) return;
+            const result = await daydayupDb.from('download_folders').delete().eq('id', folder.id);
+            if (result.error) {
+                setStatus(managementStatus, `Impossible de supprimer le dossier (il doit être vide) : ${result.error.message}`, true);
+                return;
+            }
+            if (currentFolderId === folder.id) currentFolderId = folder.parent_id;
+            setStatus(managementStatus, `Dossier « ${folder.name} » supprimé.`);
+            await loadInventory();
+        }
+
+        async function moveFile(file, folderId) {
+            if (folderId === file.folder_id) return;
+            const result = await daydayupDb.from('download_files').update({ folder_id: folderId }).eq('id', file.id);
+            if (result.error) {
+                setStatus(managementStatus, `Impossible de déplacer « ${file.name} » : ${result.error.message}`, true);
+                return;
+            }
+            setStatus(managementStatus, `« ${file.name} » déplacé vers « ${getFolderName(folderId)} ».`);
+            await loadInventory();
+        }
+
+        async function removeFile(file) {
+            if (!window.confirm(`Supprimer le fichier « ${file.name} » ? Cette action est définitive.`)) return;
+            const storageResult = await daydayupDb.storage.from(BUCKET).remove([file.id]);
+            if (storageResult.error) {
+                setStatus(managementStatus, `Impossible de supprimer le fichier du stockage : ${storageResult.error.message}`, true);
+                return;
+            }
+            const result = await daydayupDb.from('download_files').delete().eq('id', file.id);
+            if (result.error) {
+                setStatus(managementStatus, `Le fichier a été supprimé du stockage, mais son entrée de catalogue n’a pas pu être supprimée : ${result.error.message}`, true);
+                return;
+            }
+            setStatus(managementStatus, `Fichier « ${file.name} » supprimé.`);
+            await loadInventory();
+        }
+
+        function setManagementAccess(user) {
+            currentUser = user;
+            document.getElementById('management').classList.toggle('hidden', !user);
+            document.getElementById('guest-notice').classList.toggle('hidden', Boolean(user));
+            renderInventory();
+        }
+
+        async function initialize() {
+            const loginUrl = new URL('../revi/auth.html', location.href);
+            loginUrl.searchParams.set('next', `${location.pathname}${location.search}`);
+            document.getElementById('login-link').href = loginUrl.href;
+            let user = null;
+            try {
+                const sessionResult = await daydayupDb.auth.getSession();
+                if (sessionResult.error) {
+                    setStatus(listStatus, `Impossible de vérifier la connexion : ${sessionResult.error.message}`, true);
+                } else {
+                    user = sessionResult.data.session?.user ?? null;
+                }
+            } catch (error) {
+                const detail = error instanceof Error ? error.message : String(error);
+                setStatus(listStatus, `Impossible de vérifier la connexion : ${detail}`, true);
+            }
+            setManagementAccess(user);
+            daydayupDb.auth.onAuthStateChange((_event, session) => setManagementAccess(session?.user ?? null));
+            await loadInventory();
+        }
+
+        document.getElementById('upload-button').addEventListener('click', () => runManagementAction(uploadFiles));
+        document.getElementById('add-folder-button').addEventListener('click', () => runManagementAction(addFolder));
+        uploadFolderSelect.addEventListener('change', () => {
+            uploadFolderId = uploadFolderSelect.value || null;
         });
+        fileInput.addEventListener('change', () => setStatus(managementStatus, `${fileInput.files.length} fichier${fileInput.files.length > 1 ? 's' : ''} sélectionné${fileInput.files.length > 1 ? 's' : ''}.`));
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', event => {
+            event.preventDefault();
+            dropZone.classList.add('is-dragging');
+        });
+        dropZone.addEventListener('dragleave', event => {
+            if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('is-dragging');
+        });
+        dropZone.addEventListener('drop', event => {
+            event.preventDefault();
+            dropZone.classList.remove('is-dragging');
+            if (event.dataTransfer?.files.length) {
+                fileInput.files = event.dataTransfer.files;
+                setStatus(managementStatus, `${fileInput.files.length} fichier${fileInput.files.length > 1 ? 's' : ''} sélectionné${fileInput.files.length > 1 ? 's' : ''}.`);
+            }
+        });
+
+        initialize();
     </script>
     <script src="../utils/site-header.js"></script>
 </body>

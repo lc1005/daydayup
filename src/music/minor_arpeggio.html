@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arpèges mineurs au piano | DayDayUp</title>
+    <style>
+        :root { --ink: #243047; --muted: #637086; --paper: #fffaf0; --card: #fff; --line: #e6e8ef; --teal: #159a9c; --teal-dark: #087477; --coral: #f26b5e; --gold: #d18a00; --gold-soft: #fff1c9; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: var(--ink); font-family: "Trebuchet MS", "Comic Sans MS", sans-serif; background: radial-gradient(#f3c96b 1.5px, transparent 1.5px), linear-gradient(135deg, #fffaf0, #edfafa 72%); background-size: 22px 22px, 100% 100%; }
+        main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+        .music-page-title { margin-bottom: 28px; padding: 8px 0 4px; }
+        .music-page-title h1 { margin: 0; color: var(--teal-dark); font: 700 clamp(2.4rem, 7vw, 5.5rem)/.95 Georgia, "Times New Roman", serif; }
+        .music-page-title p { max-width: 720px; margin: 20px 0 0; color: var(--muted); line-height: 1.6; }
+        .theory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+        .theory article, .arpeggio-card { padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 #e2e5ec; }
+        .theory h2, .arpeggio-card h2 { margin: 0 0 9px; font-size: 1.15rem; }
+        .theory p { margin: 0; color: var(--muted); line-height: 1.5; }
+        .formula { color: var(--gold); font-weight: 800; }
+        .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 30px 0 13px; }
+        .section-heading h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+        .section-heading span { color: var(--muted); font-size: .86rem; font-weight: 700; }
+        .arpeggios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .arpeggio-card { border-top: 5px solid var(--coral); }
+        .arpeggio-card h2 { color: var(--teal-dark); font-size: 1.35rem; }
+        .notes { margin: 0 0 14px; color: var(--muted); line-height: 1.55; }
+        .notes strong { color: var(--ink); }
+        .note-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 12px 0; }
+        .note-chip { min-width: 42px; padding: 8px 9px; color: var(--teal-dark); background: #e7f7f4; border: 1px solid #b9e6df; border-radius: 9px; font-weight: 900; text-align: center; }
+        .fingering { display: grid; gap: 7px; margin: 0; font-size: .9rem; }
+        .fingering div { padding: 8px 10px; background: #f7fbfb; border-radius: 8px; }
+        .fingering dt { display: inline; color: var(--teal-dark); font-weight: 800; }
+        .fingering dd { display: inline; margin: 0; }
+        .listen-button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-top: 14px; padding: 8px 11px; color: var(--teal-dark); font: inherit; font-size: .86rem; font-weight: 800; background: var(--gold-soft); border: 1px solid #e8c86b; border-radius: 8px; cursor: pointer; }
+        .listen-button:hover, .listen-button:focus-visible { background: #ffe5a0; outline: 3px solid #159a9c40; }
+        .listen-button.is-playing { color: #fff; background: var(--teal); border-color: var(--teal-dark); }
+        .listen-button:disabled { cursor: default; opacity: .65; }
+        footer { margin-top: 32px; color: var(--muted); font-size: .82rem; line-height: 1.5; text-align: center; }
+        footer a { color: var(--teal-dark); font-weight: 800; }
+        @media (max-width: 780px) { .theory, .arpeggios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 500px) { main { width: min(100% - 20px, 1120px); padding-top: 18px; } .theory, .arpeggios { grid-template-columns: 1fr; } .section-heading { display: block; } .section-heading span { display: block; margin-top: 4px; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="music-page-title">
+            <h1>Les arpèges mineurs au piano</h1>
+            <p>Explore les 12 arpèges mineurs, leurs notes, des doigtés de départ et leur son au piano.</p>
+        </section>
+        <section class="theory" aria-label="Notions essentielles">
+            <article><h2>La formule</h2><p class="formula">Fondamentale · tierce mineure · quinte juste · octave</p></article>
+            <article><h2>Les intervalles</h2><p>0, 3, 7 et 12 demi-tons. Seule la tierce change par rapport à l’arpège majeur.</p></article>
+            <article><h2>À retenir</h2><p>Joue les notes l’une après l’autre, régulièrement. Les doigtés proposés sont indicatifs et peuvent être adaptés.</p></article>
+        </section>
+        <div class="section-heading"><h2>Les 12 arpèges mineurs</h2><span>Une octave · doigtés indicatifs</span></div>
+        <section class="arpeggios" id="arpeggios" aria-label="Liste des arpèges mineurs"></section>
+        <footer>Notes et doigtés : repères pédagogiques pour le piano · <a href="../../index.html">Retour à l’accueil</a></footer>
+    </main>
+    <script>
+        const arpeggioData = [
+            { key: 'A', name: 'A mineur', notes: ['A', 'C', 'E', 'A'], midi: 57 },
+            { key: 'Bb', name: 'Bb mineur', notes: ['Bb', 'Db', 'F', 'Bb'], midi: 58 },
+            { key: 'B', name: 'B mineur', notes: ['B', 'D', 'F#', 'B'], midi: 59 },
+            { key: 'C', name: 'C mineur', notes: ['C', 'Eb', 'G', 'C'], midi: 60 },
+            { key: 'C#', name: 'C# / Db mineur', notes: ['C#', 'E', 'G#', 'C#'], midi: 61 },
+            { key: 'D', name: 'D mineur', notes: ['D', 'F', 'A', 'D'], midi: 62 },
+            { key: 'Eb', name: 'D# / Eb mineur', notes: ['Eb', 'Gb', 'Bb', 'Eb'], midi: 63 },
+            { key: 'E', name: 'E mineur', notes: ['E', 'G', 'B', 'E'], midi: 64 },
+            { key: 'F', name: 'F mineur', notes: ['F', 'Ab', 'C', 'F'], midi: 65 },
+            { key: 'F#', name: 'F# / Gb mineur', notes: ['F#', 'A', 'C#', 'F#'], midi: 66 },
+            { key: 'G', name: 'G mineur', notes: ['G', 'Bb', 'D', 'G'], midi: 67 },
+            { key: 'Ab', name: 'G# / Ab mineur', notes: ['Ab', 'Cb', 'Eb', 'Ab'], midi: 68 }
+        ];
+        const semitones = [0, 3, 7, 12];
+        const cards = document.getElementById('arpeggios');
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioContext;
+        let stopPlayback = null;
+        let activeButton = null;
+
+        function playNote(frequency, startTime, duration) {
+            const oscillator = audioContext.createOscillator();
+            const harmonic = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = 'triangle';
+            oscillator.frequency.value = frequency;
+            harmonic.type = 'sine';
+            harmonic.frequency.value = frequency * 2;
+            const harmonicGain = audioContext.createGain();
+            harmonicGain.gain.value = 0.1;
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.38, startTime + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+            oscillator.connect(gain);
+            harmonic.connect(harmonicGain);
+            harmonicGain.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start(startTime);
+            harmonic.start(startTime);
+            oscillator.stop(startTime + duration + 0.03);
+            harmonic.stop(startTime + duration + 0.03);
+        }
+
+        function resetButton(button) {
+            button.classList.remove('is-playing');
+            button.innerHTML = '<span aria-hidden="true">🔊</span> Écouter l’arpège';
+        }
+
+        function stopCurrentPlayback() {
+            if (!stopPlayback) return;
+            stopPlayback();
+        }
+
+        function playArpeggio(item, button) {
+            if (!AudioContext) return;
+            stopCurrentPlayback();
+            audioContext = new AudioContext();
+            audioContext.resume();
+            const sequence = [...semitones, ...semitones.slice(0, 3).reverse()];
+            const startTime = audioContext.currentTime + 0.05;
+            const step = 0.48;
+            sequence.forEach((interval, index) => {
+                const frequency = 440 * Math.pow(2, (item.midi + interval - 69) / 12);
+                playNote(frequency, startTime + index * step, 0.58);
+            });
+            activeButton = button;
+            button.classList.add('is-playing');
+            button.innerHTML = '<span aria-hidden="true">⏹</span> Arrêter';
+            const timeout = window.setTimeout(() => {
+                stopPlayback = null;
+                resetButton(button);
+                activeButton = null;
+                audioContext?.close();
+                audioContext = null;
+            }, sequence.length * step * 1000);
+            stopPlayback = () => {
+                window.clearTimeout(timeout);
+                audioContext?.close();
+                audioContext = null;
+                stopPlayback = null;
+                resetButton(activeButton);
+                activeButton = null;
+            };
+        }
+
+        arpeggioData.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'arpeggio-card';
+            card.innerHTML = `<h2>${item.name}</h2><p class="notes"><strong>Notes :</strong> ${item.notes.join(', ')}</p><div class="note-row" aria-label="Notes de l’arpège">${item.notes.map((note, index) => `<span class="note-chip" title="${['Fondamentale', 'Tierce mineure', 'Quinte juste', 'Octave'][index]}">${note}</span>`).join('')}</div><dl class="fingering"><div><dt>Main droite :</dt> <dd>1, 2, 3, 5</dd></div><div><dt>Main gauche :</dt> <dd>5, 3, 2, 1</dd></div></dl><p class="notes"><strong>Doigtés de départ :</strong> à adapter selon la position et le confort de la main.</p>`;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'listen-button';
+            button.innerHTML = '<span aria-hidden="true">🔊</span> Écouter l’arpège';
+            button.setAttribute('aria-label', `Écouter l’arpège ${item.name} au piano`);
+            if (!AudioContext) {
+                button.disabled = true;
+                button.textContent = 'Audio indisponible';
+            } else {
+                button.addEventListener('click', () => {
+                    if (activeButton === button) stopCurrentPlayback();
+                    else playArpeggio(item, button);
+                });
+            }
+            card.append(button);
+            cards.append(card);
+        });
+    </script>
+    <script src="../utils/site-header.js"></script>
+</body>
+</html>
